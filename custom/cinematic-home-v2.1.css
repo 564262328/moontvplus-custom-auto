@@ -267,3 +267,72 @@
   .cinema-discovery-brand { flex: 1; }
   .cinema-discovery-search { min-width: 190px; }
 }
+
+/* V2.3 homepage composition, after the reference-layout audit.
+   Compact cinema toolbar + actual content section jump links. */
+.cinema-topbar {
+  position: relative;
+  z-index: 9;
+  width: 100%;
+  border-bottom: 1px solid rgba(185,201,222,.14);
+  background: rgba(12, 17, 27, .93);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.cinema-topbar-main {
+  display: flex; align-items: center; gap: clamp(14px, 2.3vw, 34px);
+  padding: 10px clamp(18px, 3.6vw, 78px);
+  min-height: 58px;
+}
+.cinema-topbar-wordmark {
+  white-space: nowrap; font-size: .87rem; font-weight: 850;
+  letter-spacing: .045em; color: #4ce3a9;
+}
+.cinema-topbar-wordmark span { color: #e7f1ee; }
+.cinema-topbar-links,.cinema-topbar-utils {
+  display: flex; align-items: center; gap: clamp(11px,1.45vw,24px);
+}
+.cinema-topbar-links a,.cinema-topbar-utils a {
+  color: #b7c4d6; white-space: nowrap; font-size: .83rem; font-weight: 600;
+}
+.cinema-topbar-links a:hover,.cinema-topbar-utils a:hover { color: #4ce3a9; }
+.cinema-topbar-search {
+  flex: 1 1 270px; min-width: 150px; max-width: 440px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 15px; border-radius: 999px;
+  background: rgba(154,171,200,.12);
+  border: 1px solid rgba(166,186,210,.19);
+  color: #b7c4d6; font-size: .83rem;
+}
+.cinema-topbar-search > span:first-child { color: #55ddb2; font-size: 1.5rem; line-height: .7; }
+.cinema-topbar-search-key {
+  margin-left: auto; padding: 3px 7px; border-radius: 6px;
+  border: 1px solid rgba(157,178,206,.26); font-size: .66rem; color: #98a6b9;
+}
+.cinema-topbar a:focus-visible,.cinema-channel-nav a:focus-visible {
+  outline: 2px solid #4ce3a9; outline-offset: 4px;
+}
+.cinema-catalog-anchor { position: relative; height: 0; }
+#cinema-catalog, #cinema-movies, #cinema-anime, #cinema-tv, #cinema-variety {
+  scroll-margin-top: 22px;
+}
+@media (min-width: 1024px) {
+  /* The hero and catalog should remain one composed experience. */
+  .cinema-hero > div { height: clamp(330px,29vw,410px) !important; }
+  .cinema-hero .hero-content { padding-bottom: 50px !important; }
+  .cinema-home-content { margin-top: -10px !important; }
+  .cinema-discovery-bar { padding-top: 10px; }
+  .cinema-home-content .home-section { margin-bottom: 33px !important; }
+  .cinema-home-content .home-section:nth-of-type(even) .section-heading::before {
+    background: #82aaf9 !important; box-shadow: 0 0 15px rgba(130,170,249,.12);
+  }
+}
+@media (max-width: 1199px) {
+  .cinema-topbar-wordmark,.cinema-topbar-utils { display: none; }
+  .cinema-topbar-search { max-width: none; }
+  .cinema-topbar-main { gap: 16px; }
+}
+@media (max-width: 767px) {
+  .cinema-topbar { display: none; } /* existing mobile navigation owns this space */
+  .cinema-discovery-bar { gap: 12px; }
+}
