@@ -25,6 +25,7 @@ SEARCH_WELCOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-empty-state.py"
 SEARCH_WELCOME_CSS="$AUTOMATION_ROOT/custom/search-empty-state.css"
 SIDEBAR_SCRIPT="$AUTOMATION_ROOT/scripts/apply-sidebar-customization.py"
 COVERAGE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-coverage.py"
+CMS_MP4_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-mp4-support.py"
 ADULT_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-home-customization.py"
 ADULT_NAV_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-navigation.py"
 USER_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-user-home-settings.py"
@@ -49,6 +50,7 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$SEARCH_WELCOME_CSS" ]] || { echo "ERROR: missing $SEARCH_WELCOME_CSS" >&2; exit 2; }
 [[ -f "$SIDEBAR_SCRIPT" ]] || { echo "ERROR: missing $SIDEBAR_SCRIPT" >&2; exit 2; }
 [[ -f "$COVERAGE_SCRIPT" ]] || { echo "ERROR: missing $COVERAGE_SCRIPT" >&2; exit 2; }
+[[ -f "$CMS_MP4_SCRIPT" ]] || { echo "ERROR: missing $CMS_MP4_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_NAV_SCRIPT" ]] || { echo "ERROR: missing $ADULT_NAV_SCRIPT" >&2; exit 2; }
 [[ -f "$USER_HOME_SCRIPT" ]] || { echo "ERROR: missing $USER_HOME_SCRIPT" >&2; exit 2; }
@@ -149,6 +151,7 @@ python3 "$SIDEBAR_SCRIPT" src/components/Sidebar.tsx
 
 echo "Applying coverage-oriented downstream search compatibility..."
 python3 "$COVERAGE_SCRIPT" src/lib/downstream.ts
+python3 "$CMS_MP4_SCRIPT" src/lib/downstream.ts
 
 echo "Applying five-row home layout + adult aggregation hooks..."
 python3 "$ADULT_HOME_SCRIPT" src/app/page.tsx
@@ -240,6 +243,7 @@ grep -q 'MoonTVPlus Editorial Home V2.5' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
 grep -q 'pro-sidebar-offset' src/components/Sidebar.tsx
 grep -q 'MoonTV Custom Coverage Search' src/lib/downstream.ts
+grep -Fq '/\\.(?:m3u8|mp4)(?:[?#].*)?$/i.test(episodeTitleUrl[1])' src/lib/downstream.ts
 grep -Fq 'searchPlayData.length === 0' src/lib/downstream.ts
 grep -q "case 'hotAdult':" src/app/page.tsx
 grep -q "case 'hotAnime':" src/app/page.tsx
