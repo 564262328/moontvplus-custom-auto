@@ -101,7 +101,7 @@ def apply(source: str) -> str:
         if source.count(needle) != 1:
             raise ValueError(f"V2.3 missing/duplicate home module: {css_class}")
         source = source.replace(needle, replacement, 1)
-    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav", "cinema-discovery-bar", "cinema-topbar", "cinema-catalog-anchor"):
+    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav", "cinema-discovery-bar", "className='cinema-topbar'", "cinema-catalog-anchor"):
         if source.count(marker) != 1:
             raise ValueError(f"V2.1 marker not unique: {marker}")
     return source
