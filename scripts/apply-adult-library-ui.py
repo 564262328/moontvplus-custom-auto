@@ -57,7 +57,7 @@ def transform(source: str) -> str:
         if source.count(before) != 1:
             raise ValueError(f"source-search UI anchor changed (found {source.count(before)}): {before[:90]!r}")
         source = source.replace(before, after, 1)
-    for marker in ("adult-library-page", "adult-library-heading", "adult-library-filters", "adult-library-results", "adult-library-grid", "adult-library-empty"):
+    for marker in ("adult-library-page", "adult-library-heading", "adult-library-filters", "adult-library-results", "adult-library-grid", "adult-library-empty'"):
         if source.count(marker) != 1:
             raise ValueError(f"missing or duplicate special-only marker: {marker}")
     return source
