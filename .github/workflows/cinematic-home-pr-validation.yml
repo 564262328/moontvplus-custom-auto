@@ -36,6 +36,8 @@ jobs:
           sh -n automation/nas/verify-v21-preview.sh
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
+      - name: Test source-reported provenance adapter
+        run: python3 -m unittest discover -s automation/tests -p 'test_source_provenance.py' -v
       - name: Test adult library isolation adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_adult_library_ui.py' -v
       - name: Apply all existing customizations and V2.1
