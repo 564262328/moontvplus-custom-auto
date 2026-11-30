@@ -32,7 +32,7 @@ ADMIN_SCRIPT="$AUTOMATION_ROOT/scripts/apply-admin-customization.py"
 SHELL_SCRIPT="$AUTOMATION_ROOT/scripts/apply-shell-customization.py"
 HOME_POLISH_SCRIPT="$AUTOMATION_ROOT/scripts/apply-home-polish.py"
 CINEMA_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cinematic-home.py"
-CINEMA_HOME_CSS="$AUTOMATION_ROOT/custom/cinematic-home-v2.1.css"
+CINEMA_HOME_CSS="$AUTOMATION_ROOT/custom/cinematic-home-v2.5.css"
 ADULT_LIBRARY_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-library-ui.py"
 ADULT_LIBRARY_CSS="$AUTOMATION_ROOT/custom/adult-library.css"
 OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
@@ -147,7 +147,7 @@ python3 "$HOME_POLISH_SCRIPT" src/app/page.tsx
 
 echo "Applying V2.1 cinematic desktop homepage..."
 python3 "$CINEMA_HOME_SCRIPT" src/app/page.tsx
-if ! grep -q "MoonTVPlus Cinematic Home V2.1" src/app/globals.css; then
+if ! grep -q "MoonTVPlus Editorial Home V2.5" src/app/globals.css; then
   printf '\n\n' >> src/app/globals.css
   cat "$CINEMA_HOME_CSS" >> src/app/globals.css
 fi
@@ -193,7 +193,7 @@ grep -q 'moontv-search-input' "$SEARCH_TARGET"
 grep -Fq "href: '/source-search?special=1'" src/components/Sidebar.tsx
 grep -q 'adult-library-grid' src/app/source-search/page.tsx
 grep -q 'Adult source library: desktop-first' src/app/globals.css
-grep -Fq "data-cinema-version='v2.4-reduced-navigation'" src/app/page.tsx
+grep -Fq "data-cinema-version='v2.5-editorial-home'" src/app/page.tsx
 grep -q 'cinema-topbar-search' src/app/page.tsx
 grep -Fq "action='/search' method='get'" src/app/page.tsx
 grep -Fq "name='q'" src/app/page.tsx
@@ -208,7 +208,14 @@ if grep -q 'cinema-channel-nav\|cinema-discovery-bar\|cinema-topbar-links' src/a
   exit 22
 fi
 grep -q 'cinema-home-content' src/app/page.tsx
-grep -q 'MoonTVPlus Cinematic Home V2.1' src/app/globals.css
+for lane in cinema-lane-feature cinema-lane-anime cinema-lane-series cinema-lane-variety; do
+  grep -q "$lane" src/app/page.tsx || { echo "ERROR: missing editorial section $lane" >&2; exit 24; }
+done
+if grep -q 'MoonTVPlus Cinematic Home V2.1' src/app/globals.css; then
+  echo "ERROR: legacy cinematic CSS still layered into editorial homepage." >&2
+  exit 24
+fi
+grep -q 'MoonTVPlus Editorial Home V2.5' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
 grep -q 'pro-sidebar-offset' src/components/Sidebar.tsx
 grep -q 'MoonTV Custom Coverage Search' src/lib/downstream.ts
