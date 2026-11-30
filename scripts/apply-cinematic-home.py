@@ -46,14 +46,14 @@ def apply(source: str) -> str:
 
     # Ratings-driven discovery: a genuine additional editorial module with no
     # invented new-release dates and no duplicated movie cards.
-    # Only appear when >= 3 real rated films satisfy the threshold.
+    # Only appear when >= 7 real rated films form a meaningful full-width shelf.
     score_init = "  const renderModule = (moduleId: string) => {"
     score_data = """  const cinemaHighlyRated = hotMovies
     .filter((movie) => {
       const score = Number(movie.rate);
       return Number.isFinite(score) && score >= 8.5 && score <= 10;
     })
-    .slice(0, 6);
+    .slice(0, 8);
   const cinemaHighRatedIds = new Set(cinemaHighlyRated.map((movie) => movie.id));
 
 """
@@ -63,7 +63,7 @@ def apply(source: str) -> str:
         elif "case 'hotMovies':" in source:
             raise ValueError("Cannot locate home render function for rated discovery")
 
-    rating_section = """            {cinemaHighlyRated.length >= 3 && (
+    rating_section = """            {cinemaHighlyRated.length >= 7 && (
               <section className='home-section cinema-lane-rated mb-8' aria-label='高分口碑'>
                 <div className='section-heading-row mb-4 flex items-center justify-between'>
                   <h2 className='section-heading text-xl font-bold text-gray-800 dark:text-gray-200'>
@@ -105,7 +105,7 @@ def apply(source: str) -> str:
             end = source.index("      case 'hotAnime':",start)
             block = source[start:end]
             original = ": hotMovies.map((movie) => ("
-            repl = ": hotMovies.filter((movie) => cinemaHighlyRated.length < 3 || !cinemaHighRatedIds.has(movie.id)).map((movie) => ("
+            repl = ": hotMovies.filter((movie) => cinemaHighlyRated.length < 7 || !cinemaHighRatedIds.has(movie.id)).map((movie) => ("
             if block.count(original) != 1 or block.count("</section>\n        );") != 1:
                 raise ValueError("Movie block changed, refusing duplicate recommendations")
             block = block.replace(original,repl,1)
