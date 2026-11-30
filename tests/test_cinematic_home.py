@@ -49,6 +49,36 @@ class CinematicHomeTest(unittest.TestCase):
             self.assertEqual(output.count(lane), 1)
         self.assertEqual(output, module.apply(output))
 
+    def test_rated_discovery_uses_real_scores_and_excludes_duplicate_posters(self):
+        mock = self.SAMPLE + """
+  const renderModule = (moduleId: string) => {
+    switch (moduleId) {
+      case 'hotMovies':
+        return (
+          <section key='hotMovies' className='home-section home-section-movie mb-8'>
+            <ScrollableRow>
+              {loading ? [] : hotMovies.map((movie) => (
+                <div key={movie.id}><VideoCard title={movie.title} /></div>
+              ))}
+            </ScrollableRow>
+          </section>
+        );
+      case 'hotAnime':
+        return (
+          <section key='hotAnime' className='home-section home-section-anime mb-8'>
+          </section>
+        );
+    }
+  };
+"""
+        output = module.apply(mock)
+        self.assertIn('cinemaHighlyRated.length >= 3', output)
+        self.assertIn('score >= 8.5 && score <= 10', output)
+        self.assertIn('cinemaHighRatedIds.has(movie.id)', output)
+        self.assertIn('评分不代表播放资源画质', output)
+        self.assertEqual(output.count("cinema-lane-rated mb-8"), 1)
+        self.assertEqual(output, module.apply(output))
+
     def test_desktop_layout_and_mobile_original_header(self):
         css = (SCRIPT.parents[1] / 'custom' / 'cinematic-home-v2.5.css').read_text(encoding='utf-8')
         self.assertIn('.cinema-topbar-main', css)
@@ -56,6 +86,10 @@ class CinematicHomeTest(unittest.TestCase):
         self.assertIn('@media (max-width: 767px)', css)
         self.assertIn('.cinema-topbar { display: none;', css)
         self.assertIn('.cinema-home-content .media-row', css)
+        self.assertIn('max-width: none !important', css)
+        self.assertIn('padding-left: 0 !important', css)
+        self.assertIn('.cinema-lane-rated', css)
+        self.assertNotIn('max-width: 1680px !important', css)
         self.assertNotIn('.cinema-lane-feature .media-row > div:first-child', css)
         self.assertNotIn('margin-inline: -22px !important', css)
         self.assertNotIn('width: calc(100% + 44px) !important', css)
