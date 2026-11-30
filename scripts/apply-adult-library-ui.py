@@ -30,6 +30,25 @@ def transform(source: str) -> str:
             "<div className={isSpecialVersion ? 'adult-library-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-10 sm:gap-x-5 px-0 sm:px-2' : 'grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'}>",
         ),
     ]
+    # Empty-state diagnosis is only surfaced in special-source mode. Never
+    # suggest public/default sources or silently weaken source isolation.
+    empty_before = """              <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
+                <span className='text-sm text-gray-500 dark:text-gray-400'>
+                  暂无可用源
+                </span>
+              </div>"""
+    empty_after = """              <div className={isSpecialVersion ? 'adult-library-empty' : 'flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'}>
+                {isSpecialVersion ? (
+                  <div className='adult-library-empty-inner'>
+                    <h2>尚未配置可用的特殊视频源</h2>
+                    <p>此预览版使用独立配置。请站长在预览版管理后台添加并启用视频源，并将其标记为特殊源。不会自动导入正式版的视频源或账号数据。</p>
+                    <a href='/admin' className='adult-library-setup-link'>打开预览版管理后台</a>
+                  </div>
+                ) : (
+                  <span className='text-sm text-gray-500 dark:text-gray-400'>暂无可用源</span>
+                )}
+              </div>"""
+    replacements.append((empty_before, empty_after))
     for before, after in replacements:
         if before == after:
             continue
@@ -38,7 +57,7 @@ def transform(source: str) -> str:
         if source.count(before) != 1:
             raise ValueError(f"source-search UI anchor changed (found {source.count(before)}): {before[:90]!r}")
         source = source.replace(before, after, 1)
-    for marker in ("adult-library-page", "adult-library-heading", "adult-library-filters", "adult-library-results", "adult-library-grid"):
+    for marker in ("adult-library-page", "adult-library-heading", "adult-library-filters", "adult-library-results", "adult-library-grid", "adult-library-empty"):
         if source.count(marker) != 1:
             raise ValueError(f"missing or duplicate special-only marker: {marker}")
     return source
