@@ -194,6 +194,8 @@ grep -Fq "href: '/source-search?special=1'" src/components/Sidebar.tsx
 grep -q 'adult-library-grid' src/app/source-search/page.tsx
 grep -q 'Adult source library: desktop-first' src/app/globals.css
 grep -q 'cinema-channel-nav' src/app/page.tsx
+grep -Fq "data-cinema-version='v2.3-navigation'" src/app/page.tsx
+grep -q 'cinema-discovery-note' src/app/page.tsx
 grep -q 'cinema-home-content' src/app/page.tsx
 grep -q 'MoonTVPlus Cinematic Home V2.1' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
