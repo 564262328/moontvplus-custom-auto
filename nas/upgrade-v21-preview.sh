@@ -2,7 +2,7 @@
 # Isolated MoonTV V2.1 preview upgrade. Production containers are never targeted.
 set -eu
 umask 077
-IMAGE="\${1:-}"
+IMAGE="${1:-}"
 case "$IMAGE" in
   ghcr.io/564262328/moontvplus-custom:preview-v21-pr5-*) ;;
   *) echo "ERROR: preview tag required; refusing stable." >&2; exit 2 ;;
