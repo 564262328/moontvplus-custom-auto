@@ -75,6 +75,9 @@ def apply(source: str) -> str:
         ("className='home-content px-2 sm:px-10 pb-4 sm:pb-8 overflow-visible'",
          "className='home-content cinema-home-content px-2 sm:px-10 pb-4 sm:pb-8 overflow-visible'"),
         ("            {/* 继续观看 */}", CHANNELS + "            {/* 继续观看 */}"),
+        ("      <FireworksCanvas />", TOPBAR + "      <FireworksCanvas />"),
+        ("            {/* 根据配置动态渲染首页模块 */}",
+         "            <div id='cinema-catalog' className='cinema-catalog-anchor' />\n            {/* 根据配置动态渲染首页模块 */}"),
     ]
     for before, after in substitutions:
         if after in source:
