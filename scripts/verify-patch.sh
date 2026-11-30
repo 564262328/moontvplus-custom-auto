@@ -167,7 +167,7 @@ python3 "$SMART_VOLUME_SCRIPT" .
 echo "Applying source-isolated adult library layout..."
 python3 "$ADULT_LIBRARY_SCRIPT" src/app/source-search/page.tsx
 if ! grep -q 'Adult source library: desktop-first' src/app/globals.css; then
-  printf '\\n\\n' >> src/app/globals.css
+  printf '\n\n' >> src/app/globals.css
   cat "$ADULT_LIBRARY_CSS" >> src/app/globals.css
 fi
 
