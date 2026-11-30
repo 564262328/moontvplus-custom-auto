@@ -17,7 +17,7 @@ class CinematicHomeTest(unittest.TestCase):
 
     def test_one_search_and_one_source_entry_without_duplicate_navigation(self):
         result = module.apply(self.SAMPLE)
-        self.assertIn("data-cinema-version='v2.4-reduced-navigation'", result)
+        self.assertIn("data-cinema-version='v2.5-editorial-home'", result)
         self.assertEqual(result.count("action='/search'"), 1)
         self.assertIn("method='get'", result)
         self.assertIn("name='q'", result)
@@ -45,15 +45,21 @@ class CinematicHomeTest(unittest.TestCase):
         output = module.apply(sample)
         for item in ["hotMovies", "hotAnime", "hotTvShows", "hotVarietyShows"]:
             self.assertIn("key='" + item + "'", output)
+        for lane in ("cinema-lane-feature", "cinema-lane-anime", "cinema-lane-series", "cinema-lane-variety"):
+            self.assertEqual(output.count(lane), 1)
         self.assertEqual(output, module.apply(output))
 
     def test_desktop_layout_and_mobile_original_header(self):
-        css = (SCRIPT.parents[1] / 'custom' / 'cinematic-home-v2.1.css').read_text(encoding='utf-8')
+        css = (SCRIPT.parents[1] / 'custom' / 'cinematic-home-v2.5.css').read_text(encoding='utf-8')
         self.assertIn('.cinema-topbar-main', css)
         self.assertIn('.cinema-source-link', css)
         self.assertIn('@media (max-width: 767px)', css)
         self.assertIn('.cinema-topbar { display: none;', css)
         self.assertIn('.cinema-home-content .media-row', css)
+        self.assertIn('.cinema-lane-feature .media-row > div:first-child', css)
+        self.assertIn('.cinema-lane-anime', css)
+        self.assertIn('.cinema-lane-series', css)
+        self.assertNotIn('V2.1.1: screenshot-driven layout correction', css)
 
     def test_unknown_structure_fails_closed(self):
         with self.assertRaises(ValueError):
