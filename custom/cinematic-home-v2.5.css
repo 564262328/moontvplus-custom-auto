@@ -1,0 +1,287 @@
+/* MoonTVPlus Editorial Home V2.5
+   Single authoritative homepage stylesheet. Replaces all previous cinematic
+   homepage CSS revisions rather than stacking another layer of overrides.
+   Only homepage-owned .cinema-* hooks and their descendants are styled.
+   Global sidebar, user settings, player, search and special-source pages remain untouched.
+*/
+:root {
+  --cinema-surface: #070b11;
+  --cinema-ink: #eef3f8;
+  --cinema-muted: #9aaabd;
+  --cinema-line: rgba(174, 194, 220, .12);
+  --cinema-accent: #39d5a0;
+}
+.cinema-topbar {
+  position: relative;
+  z-index: 8;
+  width: 100%;
+  background: rgba(8, 12, 19, .97);
+  border-bottom: 1px solid var(--cinema-line);
+}
+.cinema-topbar-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 8px clamp(22px, 3.5vw, 70px);
+}
+.cinema-topbar-search {
+  margin: 0;
+  width: min(100%, 580px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 9px 7px 17px;
+  min-height: 41px;
+  border-radius: 24px;
+  color: var(--cinema-muted);
+  border: 1px solid rgba(175, 198, 228, .16);
+  background: rgba(156, 176, 199, .075);
+  transition: background-color .16s, border-color .16s;
+}
+.cinema-topbar-search > span { color: var(--cinema-accent); font-size: 1.45rem; line-height: .7; }
+.cinema-topbar-search:focus-within {
+  border-color: rgba(57, 213, 160, .7);
+  background: rgba(156, 176, 199, .11);
+  box-shadow: 0 0 0 2px rgba(57, 213, 160, .11);
+}
+.cinema-topbar-search-input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  color: var(--cinema-ink);
+  font: inherit;
+  font-size: .88rem;
+}
+.cinema-topbar-search-input::placeholder { color: #9aaabd; opacity: 1; }
+.cinema-topbar-search-submit {
+  flex: 0 0 auto;
+  padding: 7px 18px;
+  border-radius: 18px;
+  color: #072317;
+  background: var(--cinema-accent);
+  font-size: .8rem;
+  font-weight: 740;
+  cursor: pointer;
+}
+.cinema-topbar-search-submit:hover { background: #69e8bc; }
+.cinema-source-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  color: #b8c7d9;
+  padding: 8px 16px;
+  font-size: .82rem;
+  font-weight: 600;
+  border: 1px solid var(--cinema-line);
+  border-radius: 22px;
+}
+.cinema-source-link:hover { color: var(--cinema-accent); border-color: rgba(57,213,160,.45); }
+.cinema-topbar a:focus-visible, .cinema-topbar button:focus-visible {
+  outline: 2px solid var(--cinema-accent);
+  outline-offset: 3px;
+}
+
+/* The cinematic hero must look like a single editorial composition,
+   not a tall independent slideshow above four unrelated galleries. */
+.cinema-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: var(--cinema-surface);
+}
+.cinema-hero .hero-banner {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.cinema-hero::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  left: 0; right: 0; bottom: 0;
+  height: min(38%, 170px);
+  pointer-events: none;
+  background: linear-gradient(0deg, #070b11, rgba(7,11,17,0));
+}
+.cinema-hero .hero-content { z-index: 4 !important; }
+.cinema-hero .hero-content > div { max-width: min(650px, 52vw) !important; }
+.cinema-hero .hero-title {
+  max-width: 740px;
+  font-size: clamp(2.5rem, 3.6vw, 4.5rem) !important;
+  line-height: 1.09 !important;
+  letter-spacing: -.035em !important;
+  font-weight: 790 !important;
+}
+.cinema-hero .hero-overview {
+  max-width: 56ch !important;
+  line-height: 1.58 !important;
+  color: rgba(236,244,250,.81) !important;
+  font-size: .88rem !important;
+}
+.cinema-hero .hero-play-button,
+.cinema-hero button[class*="pointer-events-auto"] {
+  border-radius: 999px !important;
+  border: 0 !important;
+  color: #062016 !important;
+  background: var(--cinema-accent) !important;
+  font-weight: 740;
+}
+.cinema-home-content {
+  position: relative;
+  z-index: 5;
+  padding: 4px clamp(22px, 3.5vw, 70px) 70px !important;
+  background: #070b11;
+  color: var(--cinema-ink);
+}
+.cinema-home-content > div {
+  max-width: 1680px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding-inline: 0 !important;
+}
+
+/* Section identity is expressed through rhythm, not repeated navigation. */
+.cinema-home-content .home-section {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 38px !important;
+}
+.cinema-home-content .home-section .section-heading-row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px !important;
+}
+.cinema-home-content .home-section .section-heading {
+  color: var(--cinema-ink) !important;
+  font-size: clamp(1.17rem, 1.45vw, 1.53rem) !important;
+  font-weight: 770 !important;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+}
+.cinema-home-content .home-section .section-heading::before {
+  width: 3px !important;
+  height: 20px !important;
+  border-radius: 99px;
+  background: var(--cinema-accent) !important;
+}
+.cinema-home-content .home-section .section-more {
+  color: #9aabc2 !important;
+  font-size: .81rem;
+}
+.cinema-home-content .home-section .section-more:hover { color: #e1f5ed !important; }
+.cinema-home-content .media-row {
+  display: flex;
+  gap: clamp(12px, 1.12vw, 20px) !important;
+  padding-bottom: 12px !important;
+  scroll-snap-type: x proximity;
+}
+.cinema-home-content .media-row > div { scroll-snap-align: start; }
+.cinema-home-content .home-section:not(.continue-watching) .media-row > div {
+  flex: 0 0 auto;
+  width: clamp(142px, 11vw, 190px) !important;
+  min-width: clamp(142px, 11vw, 190px) !important;
+}
+.cinema-home-content .media-card {
+  border-radius: 10px !important;
+  transition: transform .18s ease !important;
+}
+.cinema-home-content .media-card:hover { transform: translateY(-3px) !important; }
+.cinema-home-content .media-card-image-shell {
+  overflow: hidden;
+  border-radius: 10px !important;
+  border: 1px solid rgba(229,239,250,.06);
+}
+.cinema-home-content .media-card-title {
+  font-size: .85rem !important;
+  font-weight: 620 !important;
+  line-height: 1.4 !important;
+}
+
+/* Editorial featured lane: larger cover, tighter rest of the shelf.
+   Uses existing real film data, no synthetic ranking or arrival claims. */
+.cinema-home-content .cinema-lane-feature {
+  padding: 10px 0 20px;
+}
+.cinema-home-content .cinema-lane-feature .section-heading {
+  font-size: clamp(1.32rem, 1.65vw, 1.76rem) !important;
+}
+.cinema-home-content .cinema-lane-feature .section-heading::before {
+  background: var(--cinema-accent) !important;
+}
+.cinema-home-content .cinema-lane-feature .media-row > div:first-child {
+  width: clamp(178px, 14.2vw, 248px) !important;
+  min-width: clamp(178px, 14.2vw, 248px) !important;
+}
+.cinema-home-content .cinema-lane-anime {
+  padding: 21px 22px 17px;
+  margin-inline: -22px !important;
+  width: calc(100% + 44px) !important;
+  border-top: 1px solid rgba(130,165,216,.16);
+  border-bottom: 1px solid rgba(130,165,216,.11);
+  background: linear-gradient(110deg, rgba(53, 80, 124, .12), rgba(7,11,17,0) 72%);
+}
+.cinema-home-content .cinema-lane-anime .section-heading::before {
+  background: #80aef3 !important;
+}
+.cinema-home-content .cinema-lane-series .section-heading::before {
+  background: #e6b76f !important;
+}
+.cinema-home-content .cinema-lane-variety {
+  padding-top: 10px;
+  border-top: 1px solid rgba(177,194,215,.10);
+}
+.cinema-home-content .cinema-lane-variety .section-heading::before {
+  background: #ce9cec !important;
+}
+@media (min-width: 1024px) {
+  .cinema-hero > div { height: clamp(320px, 30vw, 425px) !important; }
+  .cinema-hero .hero-content {
+    padding: 38px clamp(34px, 4.5vw, 82px) 70px !important;
+  }
+  .cinema-home-content { margin-top: -14px !important; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .cinema-home-content { padding-inline: 26px !important; }
+  .cinema-topbar-main { padding-inline: 24px; }
+  .cinema-home-content .home-section:not(.continue-watching) .media-row > div {
+    width: 152px !important;
+    min-width: 152px !important;
+  }
+}
+@media (max-width: 767px) {
+  .cinema-topbar { display: none; } /* The existing mobile header owns search/navigation. */
+  .cinema-hero { border-radius: 0; }
+  .cinema-hero > div { min-height: 250px; }
+  .cinema-hero::after { height: 90px; }
+  .cinema-hero .hero-title { font-size: 2rem !important; }
+  .cinema-hero .hero-content > div { max-width: 96% !important; }
+  .cinema-home-content { padding: 12px 13px 50px !important; }
+  .cinema-home-content .home-section { margin-bottom: 24px !important; }
+  .cinema-home-content .cinema-lane-anime {
+    margin-inline: -13px !important;
+    padding: 15px 13px;
+    width: calc(100% + 26px) !important;
+  }
+  .cinema-home-content .home-section:not(.continue-watching) .media-row > div {
+    width: 112px !important; min-width: 112px !important;
+  }
+  .cinema-home-content .cinema-lane-feature .media-row > div:first-child {
+    width: 135px !important; min-width: 135px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-home-content .media-card,
+  .cinema-topbar-search { transition: none !important; }
+}
