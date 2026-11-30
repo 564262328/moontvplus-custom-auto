@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 TOPBAR = """      {/* V2.3 global-feeling homepage toolbar; content and links are real. */}
-      <header className='cinema-topbar' aria-label='首页顶部导航'>
+      <header className='cinema-topbar' data-cinema-version='v2.3-navigation' aria-label='首页顶部导航'>
         <div className='cinema-topbar-main'>
           <Link href='/' className='cinema-topbar-wordmark'>MOONTV<span>PLUS</span></Link>
           <nav className='cinema-topbar-links' aria-label='影视频道'>
@@ -33,17 +33,7 @@ CHANNELS = """            {/* V2.2 discovery header: functional links, not decor
                 <strong>发现好片</strong>
                 <span className='cinema-discovery-subtitle'>电影 · 剧集 · 动漫 · 综艺</span>
               </div>
-              <div className='cinema-discovery-actions'>
-                <Link href='/search' className='cinema-discovery-search'>
-                  <span aria-hidden='true'>⌕</span>
-                  搜索影片、演员或关键词
-                </Link>
-                {sourceSearchEnabled && (
-                  <Link href='/source-search' className='cinema-discovery-source'>
-                    按视频源查找
-                  </Link>
-                )}
-              </div>
+              <span className='cinema-discovery-note'>按频道发现电影与剧集，继续探索你喜欢的故事</span>
             </div>
             {/* Anchor navigation targets real home modules, not fake filters. */}
             <nav className='cinema-channel-nav' aria-label='跳转到首页影视分区'>
