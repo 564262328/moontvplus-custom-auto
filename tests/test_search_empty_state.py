@@ -13,9 +13,9 @@ class SearchEmptyStateTest(unittest.TestCase):
     SAMPLE = """return (
   <PageLayout activePath={searchBase}>
     {/* /under 入口下展示特殊源的继续观看（播放记录按入口隔离） */}
-    {searchBase === SPECIAL_SOURCE_PATH && activeTab === 'video' && (
-      <ContinueWatching />
-    )}
+              {searchBase === SPECIAL_SOURCE_PATH && activeTab === 'video' && (
+                <ContinueWatching />
+              )}
               {searchHistory.length > 0 && (
       <section>search history</section>
     )}
@@ -36,7 +36,7 @@ class SearchEmptyStateTest(unittest.TestCase):
         self.assertEqual(output, mod.apply(output))
 
     def test_unknown_markup_fails(self):
-        with self.assertRaisesRegex(ValueError, "expected one search history anchor"):
+        with self.assertRaisesRegex(ValueError, "expected one special-source context anchor"):
             mod.apply("<main>changed</main>")
 
     def test_css_scoped_and_responsive(self):
