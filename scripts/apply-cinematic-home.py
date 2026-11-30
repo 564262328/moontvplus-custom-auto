@@ -95,7 +95,7 @@ def apply(source: str) -> str:
 """
     if "cinema-lane-rated mb-8" not in source:
         old = "      case 'hotMovies':\n        return (\n          <section key='hotMovies'"
-        new = "      case 'hotMovies':\n        return (\n          <>\n" + rating_section + "          <section key='hotMovies'"
+        new = "      case 'hotMovies':\n        return (\n          <div key='hotMovies' className='cinema-movie-collection'>\n" + rating_section + "          <section key='hotMovies'"
         if source.count(old) != 1:
             if "case 'hotMovies':" in source:
                 raise ValueError("Cannot safely insert rated section")
@@ -109,7 +109,7 @@ def apply(source: str) -> str:
             if block.count(original) != 1 or block.count("</section>\n        );") != 1:
                 raise ValueError("Movie block changed, refusing duplicate recommendations")
             block = block.replace(original,repl,1)
-            block = block.replace("</section>\n        );","</section>\n          </>\n        );",1)
+            block = block.replace("</section>\n        );","</section>\n          </div>\n        );",1)
             source = source[:start]+block+source[end:]
 
     # Apply semantic editorial lanes after the earlier home customization.
