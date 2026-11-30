@@ -139,15 +139,25 @@
 .cinema-home-content {
   position: relative;
   z-index: 5;
-  padding: 4px clamp(22px, 3.5vw, 70px) 70px !important;
+  padding: 2px clamp(18px, 2.25vw, 38px) 70px !important;
   background: #070b11;
   color: var(--cinema-ink);
 }
+/* Override the upstream 95%-width nested home wrapper. The old outer
+   70px padding + 95%-wrapper + 24px carousel gutter compounded to >100px. */
 .cinema-home-content > div {
-  max-width: 1680px !important;
+  max-width: none !important;
   width: 100% !important;
-  margin: 0 auto !important;
+  margin-inline: 0 !important;
   padding-inline: 0 !important;
+}
+.cinema-home-content .home-section > div.relative > div.overflow-x-auto {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.cinema-home-content .home-section > div.relative {
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Section identity is expressed through rhythm, not repeated navigation. */
@@ -211,6 +221,18 @@
 
 /* Consistent poster scale and restrained editorial rhythm.
    A random first item is never treated as a featured title. */
+.cinema-home-content .cinema-lane-rated {
+  padding: 8px 0 0;
+}
+.cinema-home-content .cinema-lane-rated .section-heading::before {
+  background: #e0b565 !important;
+}
+.cinema-rated-note {
+  margin: -5px 0 12px;
+  color: #99aabb;
+  font-size: .77rem;
+  line-height: 1.45;
+}
 .cinema-home-content .cinema-lane-feature {
   padding: 4px 0 0;
 }
