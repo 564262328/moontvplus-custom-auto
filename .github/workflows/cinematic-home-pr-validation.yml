@@ -29,6 +29,10 @@ jobs:
           ref: a72637296b7f8469eab9818cf3c30327dc75f38d
           fetch-depth: 0
           path: upstream
+      - name: Check isolated NAS upgrade shell syntax
+        run: |
+          sh -n automation/nas/start-v21-preview.sh
+          sh -n automation/nas/upgrade-v21-preview.sh
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
       - name: Test adult library isolation adapter
