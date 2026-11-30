@@ -22,7 +22,7 @@ class CinematicHomeTest(unittest.TestCase):
         self.assertIn('cinema-discovery-bar', result)
         self.assertIn('cinema-topbar', result)
         self.assertIn('cinema-catalog-anchor', result)
-        self.assertIn("href='#cinema-movies'", result)
+        self.assertIn("href: '#cinema-movies'", result)
         self.assertIn("href='/douban?type=movie'", result)
         self.assertNotIn("href='/favorites'", result)
         self.assertIn("href='/search'", result)
