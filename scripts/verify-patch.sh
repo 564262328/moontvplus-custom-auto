@@ -195,6 +195,13 @@ grep -q 'adult-library-grid' src/app/source-search/page.tsx
 grep -q 'Adult source library: desktop-first' src/app/globals.css
 grep -Fq "data-cinema-version='v2.4-reduced-navigation'" src/app/page.tsx
 grep -q 'cinema-topbar-search' src/app/page.tsx
+grep -Fq "action='/search' method='get'" src/app/page.tsx
+grep -Fq "name='q'" src/app/page.tsx
+grep -Fq "type='submit'" src/app/page.tsx
+if grep -Fq "href='/search' className='cinema-topbar-search'" src/app/page.tsx; then
+  echo "ERROR: homepage search must be a form, not a navigation-only link." >&2
+  exit 23
+fi
 grep -q 'cinema-source-link' src/app/page.tsx
 if grep -q 'cinema-channel-nav\|cinema-discovery-bar\|cinema-topbar-links' src/app/page.tsx; then
   echo "ERROR: homepage has duplicate discovery/navigation rows." >&2
