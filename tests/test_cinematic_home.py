@@ -17,6 +17,10 @@ class CinematicHomeTest(unittest.TestCase):
         result = module.apply(self.SAMPLE)
         self.assertIn('cinema-hero', result)
         self.assertIn('cinema-channel-nav', result)
+        self.assertIn('cinema-discovery-bar', result)
+        self.assertIn("href='/search'", result)
+        self.assertIn("href='/source-search'", result)
+        self.assertIn('sourceSearchEnabled &&', result)
         self.assertIn('/douban?type=anime', result)
         self.assertIn('{/* 继续观看 */}', result)
         self.assertNotIn('/under', result)
@@ -27,6 +31,9 @@ class CinematicHomeTest(unittest.TestCase):
         self.assertIn('.cinema-home-content .home-section:not(.continue-watching) .media-row > div', css)
         self.assertIn('max-width: none !important', css)
         self.assertIn('.cinema-hero .hero-content', css)
+        self.assertIn('.cinema-discovery-search:focus-visible', css)
+        self.assertIn('height: clamp(340px, 32vw, 460px)', css)
+        self.assertIn('width: clamp(142px,11.1vw,186px)', css)
         self.assertIn('@media (max-width: 767px)', css)
 
     def test_unknown_structure_fails_closed(self):
