@@ -193,9 +193,13 @@ grep -q 'moontv-search-input' "$SEARCH_TARGET"
 grep -Fq "href: '/source-search?special=1'" src/components/Sidebar.tsx
 grep -q 'adult-library-grid' src/app/source-search/page.tsx
 grep -q 'Adult source library: desktop-first' src/app/globals.css
-grep -q 'cinema-channel-nav' src/app/page.tsx
-grep -Fq "data-cinema-version='v2.3-navigation'" src/app/page.tsx
-grep -q 'cinema-discovery-note' src/app/page.tsx
+grep -Fq "data-cinema-version='v2.4-reduced-navigation'" src/app/page.tsx
+grep -q 'cinema-topbar-search' src/app/page.tsx
+grep -q 'cinema-source-link' src/app/page.tsx
+if grep -q 'cinema-channel-nav\|cinema-discovery-bar\|cinema-topbar-links' src/app/page.tsx; then
+  echo "ERROR: homepage has duplicate discovery/navigation rows." >&2
+  exit 22
+fi
 grep -q 'cinema-home-content' src/app/page.tsx
 grep -q 'MoonTVPlus Cinematic Home V2.1' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
