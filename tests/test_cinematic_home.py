@@ -9,7 +9,8 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 class CinematicHomeTest(unittest.TestCase):
-    SAMPLE = """<div className='hero-wrap w-full mb-4'>
+    SAMPLE = """      <FireworksCanvas />
+<div className='hero-wrap w-full mb-4'>
 <div className='home-content px-2 sm:px-10 pb-4 sm:pb-8 overflow-visible'>
             {/* 继续观看 */}"""
 
@@ -18,6 +19,11 @@ class CinematicHomeTest(unittest.TestCase):
         self.assertIn('cinema-hero', result)
         self.assertIn('cinema-channel-nav', result)
         self.assertIn('cinema-discovery-bar', result)
+        self.assertIn('cinema-topbar', result)
+        self.assertIn('cinema-catalog-anchor', result)
+        self.assertIn("href='#cinema-movies'", result)
+        self.assertIn("href='/douban?type=movie'", result)
+        self.assertNotIn("href='/favorites'", result)
         self.assertIn("href='/search'", result)
         self.assertIn("href='/source-search'", result)
         self.assertIn('sourceSearchEnabled &&', result)
@@ -35,6 +41,19 @@ class CinematicHomeTest(unittest.TestCase):
         self.assertIn('height: clamp(340px, 32vw, 460px)', css)
         self.assertIn('width: clamp(142px,11.1vw,186px)', css)
         self.assertIn('@media (max-width: 767px)', css)
+        self.assertIn('.cinema-topbar-main', css)
+        self.assertIn('#cinema-movies', css)
+
+    def test_actual_home_module_anchors(self):
+        sample = self.SAMPLE + """
+<section key='hotMovies' className='home-section home-section-movie mb-8'>
+<section key='hotAnime' className='home-section home-section-anime mb-8'>
+<section key='hotTvShows' className='home-section home-section-tv mb-8'>
+<section key='hotVarietyShows' className='home-section home-section-variety mb-8'>"""
+        result = module.apply(sample)
+        for marker in ("cinema-movies", "cinema-anime", "cinema-tv", "cinema-variety"):
+            self.assertIn("id='" + marker + "'", result)
+        self.assertEqual(result, module.apply(result))
 
     def test_unknown_structure_fails_closed(self):
         with self.assertRaises(ValueError):
