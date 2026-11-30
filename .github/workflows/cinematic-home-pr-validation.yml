@@ -33,6 +33,7 @@ jobs:
         run: |
           sh -n automation/nas/start-v21-preview.sh
           sh -n automation/nas/upgrade-v21-preview.sh
+          sh -n automation/nas/verify-v21-preview.sh
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
       - name: Test adult library isolation adapter
