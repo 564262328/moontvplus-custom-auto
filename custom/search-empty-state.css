@@ -1,0 +1,64 @@
+/* MoonTVPlus Search Landing: only appears for ordinary search without a query. */
+.moontv-search-page .moontv-search-welcome {
+  box-sizing: border-box;
+  width: min(100%, 840px);
+  margin: clamp(38px, 7vh, 88px) auto 0;
+  padding: clamp(25px, 3.8vw, 46px);
+  border: 1px solid rgba(169, 188, 212, .14);
+  border-radius: 20px;
+  background: linear-gradient(126deg, rgba(22, 39, 47, .76), rgba(12, 19, 28, .9) 58%, rgba(8, 14, 20, .95));
+  color: #edf4f7;
+}
+.moontv-search-welcome-kicker {
+  margin-bottom: 14px;
+  color: #48dbac;
+  font-size: .69rem;
+  letter-spacing: .16em;
+  font-weight: 760;
+}
+.moontv-search-welcome h2 {
+  font-size: clamp(1.5rem, 2.15vw, 2.3rem);
+  line-height: 1.24;
+  letter-spacing: -.025em;
+  font-weight: 780;
+}
+.moontv-search-welcome p {
+  margin-top: 14px;
+  max-width: 58ch;
+  font-size: .94rem;
+  line-height: 1.8;
+  color: #b5c6d2;
+}
+.moontv-search-welcome-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+.moontv-search-welcome-links a {
+  padding: 10px 17px;
+  border-radius: 999px;
+  background: rgba(51, 212, 162, .12);
+  color: #77f0c1;
+  border: 1px solid rgba(70, 214, 171, .28);
+  font-size: .85rem;
+  font-weight: 650;
+}
+.moontv-search-welcome-links a:hover {
+  background: rgba(51, 212, 162, .22);
+}
+.moontv-search-welcome-links a:focus-visible {
+  outline: 2px solid #69eabb;
+  outline-offset: 3px;
+}
+.moontv-search-welcome-footnote {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(178, 202, 225, .11);
+  color: #91a4b3;
+  font-size: .74rem;
+  line-height: 1.6;
+}
+@media (max-width: 767px) {
+  .moontv-search-page .moontv-search-welcome { margin-top: 32px; padding: 24px 19px; }
+}
