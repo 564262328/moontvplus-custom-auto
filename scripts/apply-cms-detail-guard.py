@@ -78,6 +78,16 @@ def apply(root):
         """        const detailResponse = await fetch(url, { cache: 'no-store' });
         if (!detailResponse.ok) {""",
         "play detail fetch no-store")
+    # This preview fixture previously returned the wrong title for blender-bbb.
+    # Session search caches can preserve that bad result with a playable URL,
+    # making initAll bypass the newly corrected detail API altogether.
+    p = replace_one(p,
+        """        if (cachedTarget?.episodes?.length) {
+          detailData = cachedTarget;""",
+        """        if (cachedTarget?.episodes?.length && currentSource !== 'preview_cms_test') {
+          detailData = cachedTarget;""",
+        "preview fixture cache bypass")
+
     for f, output in ((downstream,d),(detail,api),(player,p)):
         f.write_text(output, encoding='utf-8')
 
