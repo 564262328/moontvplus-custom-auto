@@ -17,7 +17,12 @@ class AdultLibraryLayoutTests(unittest.TestCase):
             源站寻片
 <div className='max-w-4xl mx-auto mb-8 space-y-6'>
 <div className='max-w-[95%] mx-auto mt-8'>
-<div className='grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'>"""
+<div className='grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-8'>
+              <div className='flex items-center justify-center h-12 bg-gray-50/80 rounded-lg border border-gray-200/50 dark:bg-gray-800 dark:border-gray-700'>
+                <span className='text-sm text-gray-500 dark:text-gray-400'>
+                  暂无可用源
+                </span>
+              </div>"""
         out = module.transform(sample)
         self.assertIn("{isSpecialVersion ? '成人片库' : '源站寻片'}", out)
         self.assertIn("isSpecialVersion ? 'adult-library-grid", out)
