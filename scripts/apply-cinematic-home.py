@@ -6,10 +6,20 @@ import sys
 TOPBAR = """      {/* V2.4: one global search. Sidebar owns all channel navigation. */}
       <header className='cinema-topbar' data-cinema-version='v2.4-reduced-navigation' aria-label='首页搜索工具栏'>
         <div className='cinema-topbar-main'>
-          <Link href='/search' className='cinema-topbar-search' aria-label='搜索电影、演员和关键词'>
+          <form action='/search' method='get' role='search' className='cinema-topbar-search'>
+            <label className='sr-only' htmlFor='cinema-home-search'>搜索电影、演员和关键词</label>
             <span aria-hidden='true'>⌕</span>
-            <span>搜索电影、演员和关键词</span>
-          </Link>
+            <input
+              id='cinema-home-search'
+              name='q'
+              type='search'
+              required
+              autoComplete='off'
+              placeholder='搜索电影、演员和关键词'
+              className='cinema-topbar-search-input'
+            />
+            <button type='submit' className='cinema-topbar-search-submit'>搜索</button>
+          </form>
           {sourceSearchEnabled && (
             <Link href='/source-search' className='cinema-source-link'>按片源查找</Link>
           )}
