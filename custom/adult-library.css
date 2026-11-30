@@ -15,3 +15,29 @@
   .adult-library-filters { border-radius: 14px; padding: 14px; }
   .adult-library-grid { row-gap: 24px; }
 }
+
+/* Clear, actionable empty state in the isolated preview instead of blank canvas. */
+.adult-library-empty {
+  border: 1px dashed rgba(151, 166, 191, .30);
+  border-radius: 20px;
+  padding: clamp(24px, 4vw, 56px);
+  background: radial-gradient(ellipse at 50% 0%, rgba(120, 82, 156, .11), transparent 75%), rgba(148, 163, 184, .035);
+  text-align: center;
+}
+.adult-library-empty-inner { max-width: 620px; margin: 0 auto; }
+.adult-library-empty-inner h2 { font-weight: 750; font-size: clamp(1.12rem, 1.7vw, 1.45rem); color: #dbe3f3; }
+.adult-library-empty-inner p { margin: 14px auto 20px; color: #9ba9bf; font-size: .94rem; line-height: 1.8; }
+.adult-library-setup-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 9px 22px; border-radius: 999px;
+  border: 1px solid rgba(169, 115, 205, .45);
+  background: rgba(121, 70, 173, .20); color: #d8b7f0;
+  font-weight: 650; font-size: .9rem;
+}
+.adult-library-setup-link:hover { background: rgba(121, 70, 173, .32); }
+.adult-library-setup-link:focus-visible { outline: 2px solid #cf9cf2; outline-offset: 4px; }
+@media (prefers-color-scheme: light) {
+  .adult-library-empty-inner h2 { color: #374151; }
+  .adult-library-empty-inner p { color: #64748b; }
+  .adult-library-setup-link { color: #7b42a1; }
+}
