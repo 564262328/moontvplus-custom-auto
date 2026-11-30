@@ -43,6 +43,75 @@ def apply(source: str) -> str:
         if count != 1:
             raise ValueError(f"V2.1 home anchor expected once, found {count}: {before[:80]}")
         source = source.replace(before, after, 1)
+
+    # Ratings-driven discovery: a genuine additional editorial module with no
+    # invented new-release dates and no duplicated movie cards.
+    # Only appear when >= 3 real rated films satisfy the threshold.
+    score_init = "  const renderModule = (moduleId: string) => {"
+    score_data = """  const cinemaHighlyRated = hotMovies
+    .filter((movie) => {
+      const score = Number(movie.rate);
+      return Number.isFinite(score) && score >= 8.5 && score <= 10;
+    })
+    .slice(0, 6);
+  const cinemaHighRatedIds = new Set(cinemaHighlyRated.map((movie) => movie.id));
+
+"""
+    if score_data not in source:
+        if source.count(score_init) == 1:
+            source = source.replace(score_init, score_data + score_init, 1)
+        elif "case 'hotMovies':" in source:
+            raise ValueError("Cannot locate home render function for rated discovery")
+
+    rating_section = """            {cinemaHighlyRated.length >= 3 && (
+              <section className='home-section cinema-lane-rated mb-8' aria-label='高分口碑'>
+                <div className='section-heading-row mb-4 flex items-center justify-between'>
+                  <h2 className='section-heading text-xl font-bold text-gray-800 dark:text-gray-200'>
+                    高分口碑
+                  </h2>
+                  <Link href='/douban?type=movie' className='section-more text-sm text-gray-400'>
+                    发现更多 <ChevronRight className='inline w-4 h-4' />
+                  </Link>
+                </div>
+                <p className='cinema-rated-note'>根据真实影片评分筛选，评分不代表播放资源画质</p>
+                <ScrollableRow>
+                  {cinemaHighlyRated.map((movie) => (
+                    <div key={movie.id} className='min-w-[96px] w-24 sm:min-w-[180px] sm:w-44'>
+                      <VideoCard
+                        id={movie.id}
+                        poster={movie.poster}
+                        title={movie.title}
+                        year={movie.year}
+                        rate={movie.rate}
+                        type='movie'
+                        from='douban'
+                        douban_id={movie.id ? parseInt(movie.id) : undefined}
+                      />
+                    </div>
+                  ))}
+                </ScrollableRow>
+              </section>
+            )}
+"""
+    if "cinema-lane-rated mb-8" not in source:
+        old = "      case 'hotMovies':\n        return (\n          <section key='hotMovies'"
+        new = "      case 'hotMovies':\n        return (\n          <>\n" + rating_section + "          <section key='hotMovies'"
+        if source.count(old) != 1:
+            if "case 'hotMovies':" in source:
+                raise ValueError("Cannot safely insert rated section")
+        else:
+            source = source.replace(old, new, 1)
+            start = source.index("      case 'hotMovies':")
+            end = source.index("      case 'hotAnime':",start)
+            block = source[start:end]
+            original = ": hotMovies.map((movie) => ("
+            repl = ": hotMovies.filter((movie) => cinemaHighlyRated.length < 3 || !cinemaHighRatedIds.has(movie.id)).map((movie) => ("
+            if block.count(original) != 1 or block.count("</section>\n        );") != 1:
+                raise ValueError("Movie block changed, refusing duplicate recommendations")
+            block = block.replace(original,repl,1)
+            block = block.replace("</section>\n        );","</section>\n          </>\n        );",1)
+            source = source[:start]+block+source[end:]
+
     # Apply semantic editorial lanes after the earlier home customization.
     # Preserve module toggles, ordering, cards, data sources and sidebar.
     sections = (
