@@ -26,6 +26,7 @@ SEARCH_WELCOME_CSS="$AUTOMATION_ROOT/custom/search-empty-state.css"
 SIDEBAR_SCRIPT="$AUTOMATION_ROOT/scripts/apply-sidebar-customization.py"
 COVERAGE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-coverage.py"
 CMS_MP4_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-mp4-support.py"
+CMS_DETAIL_GUARD_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-detail-guard.py"
 ADULT_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-home-customization.py"
 ADULT_NAV_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-navigation.py"
 USER_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-user-home-settings.py"
@@ -51,6 +52,7 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$SIDEBAR_SCRIPT" ]] || { echo "ERROR: missing $SIDEBAR_SCRIPT" >&2; exit 2; }
 [[ -f "$COVERAGE_SCRIPT" ]] || { echo "ERROR: missing $COVERAGE_SCRIPT" >&2; exit 2; }
 [[ -f "$CMS_MP4_SCRIPT" ]] || { echo "ERROR: missing $CMS_MP4_SCRIPT" >&2; exit 2; }
+[[ -f "$CMS_DETAIL_GUARD_SCRIPT" ]] || { echo "ERROR: missing $CMS_DETAIL_GUARD_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_NAV_SCRIPT" ]] || { echo "ERROR: missing $ADULT_NAV_SCRIPT" >&2; exit 2; }
 [[ -f "$USER_HOME_SCRIPT" ]] || { echo "ERROR: missing $USER_HOME_SCRIPT" >&2; exit 2; }
@@ -152,6 +154,7 @@ python3 "$SIDEBAR_SCRIPT" src/components/Sidebar.tsx
 echo "Applying coverage-oriented downstream search compatibility..."
 python3 "$COVERAGE_SCRIPT" src/lib/downstream.ts
 python3 "$CMS_MP4_SCRIPT" src/lib/downstream.ts
+python3 "$CMS_DETAIL_GUARD_SCRIPT" .
 
 echo "Applying five-row home layout + adult aggregation hooks..."
 python3 "$ADULT_HOME_SCRIPT" src/app/page.tsx
@@ -191,7 +194,7 @@ cp -a "$OVERLAY_DIR/." .
 echo "Adding source-reported CMS dates without touching source permission boundaries..."
 python3 "$SOURCE_PROVENANCE_SCRIPT" .
 
-git add src/app/api/source-search/videos/route.ts src/lib/types.ts
+git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts
 git add   src/app/source-search/page.tsx   src/components/MobileHeader.tsx   src/components/PageLayout.tsx   src/app/globals.css   src/components/VideoCard.tsx   "$SEARCH_TARGET"   src/components/Sidebar.tsx   src/components/UserMenu.tsx   src/app/play/page.tsx   src/lib/downstream.ts   src/lib/special-source.client.ts   src/app/page.tsx   src/app/under/page.tsx   src/app/api/adult/home/route.ts   src/app/api/search/route.ts   src/app/api/search/ws/route.ts
 
 test -f Dockerfile.preview
@@ -243,6 +246,8 @@ grep -q 'MoonTVPlus Editorial Home V2.5' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
 grep -q 'pro-sidebar-offset' src/components/Sidebar.tsx
 grep -q 'MoonTV Custom Coverage Search' src/lib/downstream.ts
+grep -Fq 'CMS 详情 ID 不匹配' src/lib/downstream.ts
+grep -Fq "'Cache-Control': 'private, no-store, max-age=0'" src/app/api/source-detail/route.ts
 grep -Fq '/\.(?:m3u8|mp4)(?:[?#].*)?$/i.test(episodeTitleUrl[1])' src/lib/downstream.ts
 grep -Fq 'searchPlayData.length === 0' src/lib/downstream.ts
 grep -q "case 'hotAdult':" src/app/page.tsx
