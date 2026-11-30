@@ -72,9 +72,11 @@ class CinematicHomeTest(unittest.TestCase):
   };
 """
         output = module.apply(mock)
-        self.assertIn('cinemaHighlyRated.length >= 3', output)
+        self.assertIn('cinemaHighlyRated.length >= 7', output)
         self.assertIn('score >= 8.5 && score <= 10', output)
         self.assertIn('cinemaHighRatedIds.has(movie.id)', output)
+        self.assertIn('.slice(0, 8)', output)
+        self.assertIn('cinemaHighlyRated.length < 7 || !cinemaHighRatedIds.has(movie.id)', output)
         self.assertIn("<div key='hotMovies' className='cinema-movie-collection'>", output)
         self.assertIn('评分不代表播放资源画质', output)
         self.assertEqual(output.count("cinema-lane-rated mb-8"), 1)
