@@ -20,7 +20,7 @@ TOPBAR = """      {/* V2.3 global-feeling homepage toolbar; content and links ar
           </Link>
           <div className='cinema-topbar-utils'>
             {sourceSearchEnabled && <Link href='/source-search'>片源检索</Link>}
-            <Link href='/favorites'>我的收藏</Link>
+            <Link href='/douban?type=movie'>电影分类</Link>
           </div>
         </div>
       </header>
