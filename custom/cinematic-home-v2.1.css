@@ -371,3 +371,38 @@
 @media (max-width: 767px) {
   .cinema-topbar { display: none; }
 }
+
+/* V2.4.1: homepage search is a genuine input; GET /search?q=... only on submit. */
+.cinema-topbar-search { margin: 0; }
+.cinema-topbar-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e5ecf5;
+  font: inherit;
+  padding: 0;
+}
+.cinema-topbar-search-input::placeholder { color: #9cabbf; opacity: 1; }
+.cinema-topbar-search-input::-webkit-search-cancel-button { cursor: pointer; }
+.cinema-topbar-search:focus-within {
+  border-color: rgba(57,220,171,.72);
+  box-shadow: 0 0 0 2px rgba(57,220,171,.12);
+}
+.cinema-topbar-search-submit {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: #072317;
+  background: #39d5a0;
+  font-size: .79rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cinema-topbar-search-submit:hover { background: #65e7bc; }
+.cinema-topbar-search-submit:focus-visible { outline: 2px solid #c7ffeb; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .cinema-topbar-search-submit { transition: none; }
+}
