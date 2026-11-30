@@ -14,7 +14,7 @@ CATALOG = [
         "vod_id": "apple-bipbop",
         "vod_name": "Apple HLS 播放测试片",
         "vod_pic": "",
-        "vod_year": "2026",
+        "vod_year": "",
         "vod_remarks": "Apple 官方公开测试流",
         "vod_content": "Apple HLS 演示片段，用于播放器和码率检测验证，并非商业电影。",
         "vod_play_from": "Apple HLS",
