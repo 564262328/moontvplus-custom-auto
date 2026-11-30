@@ -52,5 +52,12 @@ class CmsFixtureDetailTest(unittest.TestCase):
         self.assertEqual(mp4.apply(patched), patched)
         with self.assertRaises(ValueError):
             mp4.apply('unknown structure')
+    def test_preview_guard_disables_poisoned_session_cache(self):
+        guard = (ROOT / 'scripts' / 'apply-cms-detail-guard.py').read_text()
+        self.assertIn("currentSource !== 'preview_cms_test'", guard)
+        self.assertIn("cache: 'no-store'", guard)
+        self.assertIn("CMS 详情 ID 不匹配", guard)
+        self.assertIn("private, no-store, max-age=0", guard)
+
 if __name__ == '__main__':
     unittest.main()
