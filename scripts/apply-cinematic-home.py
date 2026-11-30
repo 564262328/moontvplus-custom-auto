@@ -3,6 +3,29 @@
 from pathlib import Path
 import sys
 
+TOPBAR = """      {/* V2.3 global-feeling homepage toolbar; content and links are real. */}
+      <header className='cinema-topbar' aria-label='首页顶部导航'>
+        <div className='cinema-topbar-main'>
+          <Link href='/' className='cinema-topbar-wordmark'>MOONTV<span>PLUS</span></Link>
+          <nav className='cinema-topbar-links' aria-label='影视频道'>
+            <Link href='/douban?type=movie'>电影</Link>
+            <Link href='/douban?type=tv'>电视剧</Link>
+            <Link href='/douban?type=anime'>动漫</Link>
+            <Link href='/douban?type=show'>综艺</Link>
+          </nav>
+          <Link href='/search' className='cinema-topbar-search' aria-label='搜索电影、演员和关键词'>
+            <span aria-hidden='true'>⌕</span>
+            <span>搜索电影、演员和关键词</span>
+            <span className='cinema-topbar-search-key' aria-hidden='true'>搜索</span>
+          </Link>
+          <div className='cinema-topbar-utils'>
+            {sourceSearchEnabled && <Link href='/source-search'>片源检索</Link>}
+            <Link href='/favorites'>我的收藏</Link>
+          </div>
+        </div>
+      </header>
+"""
+
 CHANNELS = """            {/* V2.2 discovery header: functional links, not decorative controls. */}
             <div className='cinema-discovery-bar'>
               <div className='cinema-discovery-brand'>
@@ -22,24 +45,24 @@ CHANNELS = """            {/* V2.2 discovery header: functional links, not decor
                 )}
               </div>
             </div>
-            {/* V2.1 cinematic channel navigation; ordinary categories only. */}
-            <nav className='cinema-channel-nav' aria-label='浏览影视分类'>
-              <span className='cinema-channel-label'>探索频道</span>
+            {/* Anchor navigation targets real home modules, not fake filters. */}
+            <nav className='cinema-channel-nav' aria-label='跳转到首页影视分区'>
+              <span className='cinema-channel-label'>快速发现</span>
               <div className='cinema-channel-links'>
                 {[
-                  { label: '全部推荐', href: '/' },
-                  { label: '电影', href: '/douban?type=movie' },
-                  { label: '电视剧', href: '/douban?type=tv' },
-                  { label: '动漫', href: '/douban?type=anime' },
-                  { label: '综艺', href: '/douban?type=show' },
+                  { label: '全部推荐', href: '#cinema-catalog' },
+                  { label: '热门电影', href: '#cinema-movies' },
+                  { label: '热门动漫', href: '#cinema-anime' },
+                  { label: '热门剧集', href: '#cinema-tv' },
+                  { label: '热门综艺', href: '#cinema-variety' },
                 ].map((channel) => (
-                  <Link
+                  <a
                     key={channel.href}
                     href={channel.href}
                     className='cinema-channel-chip'
                   >
                     {channel.label}
-                  </Link>
+                  </a>
                 ))}
               </div>
             </nav>
@@ -60,7 +83,25 @@ def apply(source: str) -> str:
         if count != 1:
             raise ValueError(f"V2.1 home anchor expected once, found {count}: {before[:80]}")
         source = source.replace(before, after, 1)
-    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav", "cinema-discovery-bar"):
+    # Anchors follow the rendered sections; default layout and user module order are preserved.
+    sections = {
+        "home-section-movie": "cinema-movies",
+        "home-section-anime": "cinema-anime",
+        "home-section-tv": "cinema-tv",
+        "home-section-variety": "cinema-variety",
+    }
+    for css_class, anchor in sections.items():
+        needle = f"className='home-section {css_class} mb-8'"
+        replacement = f"id='{anchor}' className='home-section {css_class} mb-8'"
+        if replacement in source:
+            continue
+        # Minimal semantic fixture is supported; full integration must anchor every section.
+        if needle not in source and "home-section-movie" not in source:
+            continue
+        if source.count(needle) != 1:
+            raise ValueError(f"V2.3 missing/duplicate home module: {css_class}")
+        source = source.replace(needle, replacement, 1)
+    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav", "cinema-discovery-bar", "cinema-topbar", "cinema-catalog-anchor"):
         if source.count(marker) != 1:
             raise ValueError(f"V2.1 marker not unique: {marker}")
     return source
