@@ -12,7 +12,8 @@ class CinematicHomeTest(unittest.TestCase):
     SAMPLE = """      <FireworksCanvas />
 <div className='hero-wrap w-full mb-4'>
 <div className='home-content px-2 sm:px-10 pb-4 sm:pb-8 overflow-visible'>
-            {/* 继续观看 */}"""
+            {/* 继续观看 */}
+            {/* 根据配置动态渲染首页模块 */}"""
 
     def test_transforms_and_preserves_watch_history(self):
         result = module.apply(self.SAMPLE)
