@@ -26,11 +26,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: mtvpls/MoonTVPlus
-          ref: main
+          ref: a72637296b7f8469eab9818cf3c30327dc75f38d
           fetch-depth: 0
           path: upstream
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
+      - name: Test adult library isolation adapter
+        run: python3 -m unittest discover -s automation/tests -p 'test_adult_library_ui.py' -v
       - name: Apply all existing customizations and V2.1
         shell: bash
         run: |
