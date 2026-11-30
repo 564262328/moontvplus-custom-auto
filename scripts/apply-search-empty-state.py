@@ -10,8 +10,17 @@ def apply(source: str) -> str:
             raise ValueError("duplicate empty-search welcome panel")
         return source
     anchor = """              {searchHistory.length > 0 && ("""
-    if source.count(anchor) != 1:
-        raise ValueError(f"expected one search history anchor, got {source.count(anchor)}")
+    # The search page has more than one history conditional. Insert only into
+    # the no-query branch after the special-source ContinueWatching block.
+    context = """              {searchBase === SPECIAL_SOURCE_PATH && activeTab === 'video' && (
+                <ContinueWatching />
+              )}
+"""
+    if source.count(context) != 1:
+        raise ValueError(f"expected one special-source context anchor, got {source.count(context)}")
+    context_pos = source.index(context) + len(context)
+    if not source.startswith(anchor, context_pos):
+        raise ValueError("search landing history anchor moved; refusing to guess")
     guide = """              {/* Ordinary search landing only; never show in special-source context. */}
               {searchBase !== SPECIAL_SOURCE_PATH &&
                 !submittedSearchQuery &&
@@ -36,7 +45,7 @@ def apply(source: str) -> str:
                   </section>
                 )}
 """
-    return source.replace(anchor, guide + anchor, 1)
+    return source[:context_pos] + guide + source[context_pos:]
 
 def main() -> None:
     if len(sys.argv) != 2:
