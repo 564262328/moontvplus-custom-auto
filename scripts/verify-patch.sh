@@ -32,6 +32,7 @@ ADMIN_SCRIPT="$AUTOMATION_ROOT/scripts/apply-admin-customization.py"
 SHELL_SCRIPT="$AUTOMATION_ROOT/scripts/apply-shell-customization.py"
 HOME_POLISH_SCRIPT="$AUTOMATION_ROOT/scripts/apply-home-polish.py"
 CINEMA_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cinematic-home.py"
+SOURCE_PROVENANCE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-source-provenance.py"
 CINEMA_HOME_CSS="$AUTOMATION_ROOT/custom/cinematic-home-v2.5.css"
 ADULT_LIBRARY_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-library-ui.py"
 ADULT_LIBRARY_CSS="$AUTOMATION_ROOT/custom/adult-library.css"
@@ -53,6 +54,7 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$SHELL_SCRIPT" ]] || { echo "ERROR: missing $SHELL_SCRIPT" >&2; exit 2; }
 [[ -f "$HOME_POLISH_SCRIPT" ]] || { echo "ERROR: missing $HOME_POLISH_SCRIPT" >&2; exit 2; }
 [[ -f "$CINEMA_HOME_SCRIPT" ]] || { echo "ERROR: missing $CINEMA_HOME_SCRIPT" >&2; exit 2; }
+[[ -f "$SOURCE_PROVENANCE_SCRIPT" ]] || { echo "ERROR: missing $SOURCE_PROVENANCE_SCRIPT" >&2; exit 2; }
 [[ -f "$CINEMA_HOME_CSS" ]] || { echo "ERROR: missing $CINEMA_HOME_CSS" >&2; exit 2; }
 [[ -f "$ADULT_LIBRARY_SCRIPT" ]] || { echo "ERROR: missing $ADULT_LIBRARY_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_LIBRARY_CSS" ]] || { echo "ERROR: missing $ADULT_LIBRARY_CSS" >&2; exit 2; }
@@ -174,6 +176,10 @@ fi
 echo "Applying custom overlay files..."
 cp -a "$OVERLAY_DIR/." .
 
+echo "Adding source-reported CMS dates without touching source permission boundaries..."
+python3 "$SOURCE_PROVENANCE_SCRIPT" .
+
+git add src/app/api/source-search/videos/route.ts src/lib/types.ts
 git add   src/app/source-search/page.tsx   src/components/MobileHeader.tsx   src/components/PageLayout.tsx   src/app/globals.css   src/components/VideoCard.tsx   "$SEARCH_TARGET"   src/components/Sidebar.tsx   src/components/UserMenu.tsx   src/app/play/page.tsx   src/lib/downstream.ts   src/lib/special-source.client.ts   src/app/page.tsx   src/app/under/page.tsx   src/app/api/adult/home/route.ts   src/app/api/search/route.ts   src/app/api/search/ws/route.ts
 
 test -f Dockerfile.preview
@@ -192,6 +198,9 @@ grep -q 'media-card-title' src/components/VideoCard.tsx
 grep -q 'moontv-search-input' "$SEARCH_TARGET"
 grep -Fq "href: '/source-search?special=1'" src/components/Sidebar.tsx
 grep -q 'adult-library-grid' src/app/source-search/page.tsx
+grep -Fq 'sourceReportedDay: sourceReportedDay(item.vod_time)' src/app/api/source-search/videos/route.ts
+grep -Fq 'sourceReportedDay?: string' src/lib/types.ts
+grep -Fq '源站标注：{item.sourceReportedDay}' src/app/source-search/page.tsx
 grep -q 'Adult source library: desktop-first' src/app/globals.css
 grep -Fq "data-cinema-version='v2.5-editorial-home'" src/app/page.tsx
 grep -q 'cinema-topbar-search' src/app/page.tsx
