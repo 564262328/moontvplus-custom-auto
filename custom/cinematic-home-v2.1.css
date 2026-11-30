@@ -162,3 +162,53 @@
     width: 168px !important;
   }
 }
+
+/* V2.1.2: connect the full-bleed cinematic hero to the first shelf.
+   Screen-calibrated for the King NAS 1390px desktop capture. */
+@media (min-width: 1024px) {
+  .cinema-hero {
+    background: #05080e !important;
+  }
+  .cinema-hero::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: clamp(110px, 14vw, 230px);
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent 0%, rgba(5,8,14,.72) 68%, #05080e 100%);
+  }
+  .cinema-hero .hero-content { z-index: 4 !important; }
+  .cinema-home-content {
+    margin-top: -24px !important;
+    background: linear-gradient(180deg, #05080e 0, rgba(5,8,14,.98) 75px, transparent 220px) !important;
+  }
+  .cinema-home-content .cinema-channel-nav {
+    position: relative;
+    z-index: 5;
+    margin-bottom: 31px !important;
+    padding: 4px 0 8px;
+  }
+  .cinema-home-content .home-section .section-heading-row {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .cinema-home-content .home-section .section-heading::before {
+    width: 4px !important;
+    height: 20px !important;
+    border-radius: 100px !important;
+    box-shadow: 0 0 18px rgba(42,203,147,.15) !important;
+  }
+  .cinema-home-content .media-card-image-shell,
+  .cinema-home-content .media-card-poster {
+    overflow: hidden;
+    border-radius: 11px !important;
+  }
+  .cinema-home-content .media-card:hover .media-card-poster {
+    box-shadow: 0 16px 38px rgba(0,0,0,.46) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-home-content .media-card { transition: none !important; }
+}
