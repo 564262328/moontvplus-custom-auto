@@ -243,7 +243,7 @@ grep -q 'MoonTVPlus Editorial Home V2.5' src/app/globals.css
 grep -q 'pro-sidebar-personal' src/components/Sidebar.tsx
 grep -q 'pro-sidebar-offset' src/components/Sidebar.tsx
 grep -q 'MoonTV Custom Coverage Search' src/lib/downstream.ts
-grep -Fq '/\\.(?:m3u8|mp4)(?:[?#].*)?$/i.test(episodeTitleUrl[1])' src/lib/downstream.ts
+grep -Fq '/\.(?:m3u8|mp4)(?:[?#].*)?$/i.test(episodeTitleUrl[1])' src/lib/downstream.ts
 grep -Fq 'searchPlayData.length === 0' src/lib/downstream.ts
 grep -q "case 'hotAdult':" src/app/page.tsx
 grep -q "case 'hotAnime':" src/app/page.tsx
