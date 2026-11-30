@@ -73,8 +73,8 @@ trap recover EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-docker stop "$NAME" >/dev/null
 RESTORE=1
+docker stop "$NAME" >/dev/null
 docker rename "$NAME" "$BACKUP"
 docker run -d --name "$NAME" --restart unless-stopped \
   --security-opt no-new-privileges -p "$PORT:3000" \
