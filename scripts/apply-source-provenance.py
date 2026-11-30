@@ -43,8 +43,12 @@ function sourceReportedDay(value: unknown): string | undefined {
     return s
 
 def transform_types(s: str) -> str:
+    start = s.index("export interface SearchResult {")
+    end = s.index("\n}", start)
+    segment = s[start:end]
     anchor = "  source_name: string;\n"
-    return replace_once(s,anchor,anchor+"  sourceReportedDay?: string; // Unverified CMS-reported date, never ingestion time\n","types")
+    segment = replace_once(segment, anchor, anchor+"  sourceReportedDay?: string; // Unverified CMS date, not ingest time\n", "types")
+    return s[:start] + segment + s[end:]
 
 def transform_page(s: str) -> str:
     anchor = """                          onBeforeNavigate={saveSnapshot}
