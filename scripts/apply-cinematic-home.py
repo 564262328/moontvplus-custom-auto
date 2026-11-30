@@ -3,7 +3,26 @@
 from pathlib import Path
 import sys
 
-CHANNELS = """            {/* V2.1 cinematic channel navigation; ordinary categories only. */}
+CHANNELS = """            {/* V2.2 discovery header: functional links, not decorative controls. */}
+            <div className='cinema-discovery-bar'>
+              <div className='cinema-discovery-brand'>
+                <span className='cinema-discovery-eyebrow'>MOONTVPLUS / EXPLORE</span>
+                <strong>发现好片</strong>
+                <span className='cinema-discovery-subtitle'>电影 · 剧集 · 动漫 · 综艺</span>
+              </div>
+              <div className='cinema-discovery-actions'>
+                <Link href='/search' className='cinema-discovery-search'>
+                  <span aria-hidden='true'>⌕</span>
+                  搜索影片、演员或关键词
+                </Link>
+                {sourceSearchEnabled && (
+                  <Link href='/source-search' className='cinema-discovery-source'>
+                    按视频源查找
+                  </Link>
+                )}
+              </div>
+            </div>
+            {/* V2.1 cinematic channel navigation; ordinary categories only. */}
             <nav className='cinema-channel-nav' aria-label='浏览影视分类'>
               <span className='cinema-channel-label'>探索频道</span>
               <div className='cinema-channel-links'>
@@ -41,7 +60,7 @@ def apply(source: str) -> str:
         if count != 1:
             raise ValueError(f"V2.1 home anchor expected once, found {count}: {before[:80]}")
         source = source.replace(before, after, 1)
-    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav"):
+    for marker in ("cinema-hero", "cinema-home-content", "cinema-channel-nav", "cinema-discovery-bar"):
         if source.count(marker) != 1:
             raise ValueError(f"V2.1 marker not unique: {marker}")
     return source
