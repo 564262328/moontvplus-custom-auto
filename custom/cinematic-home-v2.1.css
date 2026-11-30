@@ -212,3 +212,58 @@
 @media (prefers-reduced-motion: reduce) {
   .cinema-home-content .media-card { transition: none !important; }
 }
+
+/* V2.2: reference-driven editorial hierarchy, not just oversize posters.
+   Keep MoonTVPlus's own identity and preserve existing user modules. */
+.cinema-discovery-bar {
+  display: flex; align-items: end; justify-content: space-between;
+  gap: 22px; padding: 14px 0 18px;
+  border-bottom: 1px solid rgba(160,174,196,.13);
+}
+.cinema-discovery-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.cinema-discovery-brand strong { font-size: clamp(1.25rem,1.75vw,1.85rem); font-weight: 780; letter-spacing: -.035em; }
+.cinema-discovery-eyebrow { width: 100%; color: #4dcba4; font-size: .67rem; font-weight: 750; letter-spacing: .19em; }
+.cinema-discovery-subtitle { color: #8b98ad; font-size: .83rem; }
+.cinema-discovery-actions { display: flex; align-items: center; gap: 10px; }
+.cinema-discovery-search {
+  display: flex; align-items: center; gap: 9px;
+  padding: 11px 20px; min-width: 250px;
+  border-radius: 999px; background: rgba(139,156,187,.105);
+  border: 1px solid rgba(151,170,198,.16); color: #aab6c9;
+  font-size: .84rem; transition: border-color .16s, background .16s;
+}
+.cinema-discovery-search span { font-size: 1.45rem; line-height: .65; color: #4dcba4; }
+.cinema-discovery-source {
+  white-space: nowrap; padding: 11px 16px;
+  border-radius: 999px; border: 1px solid rgba(151,170,198,.20);
+  color: #ccd5e3; font-size: .82rem;
+}
+.cinema-discovery-search:hover, .cinema-discovery-source:hover { background: rgba(42,203,147,.12); border-color: rgba(42,203,147,.45); }
+.cinema-discovery-search:focus-visible,.cinema-discovery-source:focus-visible { outline: 2px solid #36d1a2; outline-offset: 3px; }
+@media (min-width: 1024px) {
+  /* Reference uses a compact showcase that leaves useful catalog above fold. */
+  .cinema-hero > div { height: clamp(340px, 32vw, 460px) !important; }
+  .cinema-hero .hero-content { padding-bottom: 64px !important; }
+  .cinema-hero .hero-title { font-size: clamp(2.8rem,3.65vw,4.6rem) !important; }
+  .cinema-home-content { margin-top: -12px !important; }
+  .cinema-home-content .cinema-channel-nav { margin: 14px 0 25px !important; }
+  .cinema-home-content .home-section:not(.continue-watching) .media-row > div {
+    width: clamp(142px,11.1vw,186px) !important;
+    min-width: clamp(142px,11.1vw,186px) !important;
+  }
+  .cinema-home-content .home-section { margin-bottom: 32px !important; }
+  .cinema-home-content .section-heading-row { margin-bottom: 12px !important; }
+  .cinema-home-content .media-row { gap: 13px !important; }
+}
+@media (max-width: 767px) {
+  .cinema-discovery-bar { flex-direction: column; align-items: stretch; padding: 16px 0; }
+  .cinema-discovery-eyebrow { font-size: .61rem; }
+  .cinema-discovery-actions { flex-wrap: wrap; }
+  .cinema-discovery-search { min-width: 0; flex: 1 1 190px; padding: 10px 14px; }
+  .cinema-discovery-source { flex: 0 0 auto; padding: 10px 12px; }
+}
+@media (min-width: 768px) and (max-width: 1150px) {
+  .cinema-discovery-bar { align-items: start; }
+  .cinema-discovery-brand { flex: 1; }
+  .cinema-discovery-search { min-width: 190px; }
+}
