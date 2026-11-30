@@ -45,10 +45,15 @@ class Handler(BaseHTTPRequestHandler):
         params = parse_qs(parsed.query)
         ac = params.get("ac", ["list"])[0]
         keyword = params.get("wd", [""])[0].strip().casefold()
-        ids = params.get("ids", [""])[0].split(",")
+        requested_ids = [value for value in params.get("ids", [""])[0].split(",") if value]
         category = params.get("t", [""])[0]
-        if ac == "detail":
-            videos = [v for v in CATALOG if v["vod_id"] in ids]
+        # MoonTVPlus uses ac=videolist&ids=... to retrieve a single detail.
+        # Treat ids as authoritative even when ac is "videolist", otherwise
+        # returning the entire catalogue silently opens the first video.
+        if requested_ids:
+            videos = [v for v in CATALOG if v["vod_id"] in requested_ids]
+        elif ac == "detail":
+            videos = []
         elif ac in ("list", "videolist"):
             videos = [v for v in CATALOG if keyword in v["vod_name"].casefold()]
             if category and category != "1":
