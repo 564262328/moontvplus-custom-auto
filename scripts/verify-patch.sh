@@ -21,6 +21,8 @@ CSS_V19_FILE="$AUTOMATION_ROOT/custom/custom-ui-v1.9.css"
 CSS_V191_FILE="$AUTOMATION_ROOT/custom/custom-ui-v1.9.1.css"
 VIDEO_SCRIPT="$AUTOMATION_ROOT/scripts/apply-videocard-customization.py"
 SEARCH_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-customization.py"
+SEARCH_WELCOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-empty-state.py"
+SEARCH_WELCOME_CSS="$AUTOMATION_ROOT/custom/search-empty-state.css"
 SIDEBAR_SCRIPT="$AUTOMATION_ROOT/scripts/apply-sidebar-customization.py"
 COVERAGE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-coverage.py"
 ADULT_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-home-customization.py"
@@ -43,6 +45,8 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$CSS_V191_FILE" ]] || { echo "ERROR: missing $CSS_V191_FILE" >&2; exit 2; }
 [[ -f "$VIDEO_SCRIPT" ]] || { echo "ERROR: missing $VIDEO_SCRIPT" >&2; exit 2; }
 [[ -f "$SEARCH_SCRIPT" ]] || { echo "ERROR: missing $SEARCH_SCRIPT" >&2; exit 2; }
+[[ -f "$SEARCH_WELCOME_SCRIPT" ]] || { echo "ERROR: missing $SEARCH_WELCOME_SCRIPT" >&2; exit 2; }
+[[ -f "$SEARCH_WELCOME_CSS" ]] || { echo "ERROR: missing $SEARCH_WELCOME_CSS" >&2; exit 2; }
 [[ -f "$SIDEBAR_SCRIPT" ]] || { echo "ERROR: missing $SIDEBAR_SCRIPT" >&2; exit 2; }
 [[ -f "$COVERAGE_SCRIPT" ]] || { echo "ERROR: missing $COVERAGE_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
@@ -134,6 +138,11 @@ else
   SEARCH_TARGET=src/app/search/page.tsx
 fi
 python3 "$SEARCH_SCRIPT" "$SEARCH_TARGET"
+python3 "$SEARCH_WELCOME_SCRIPT" "$SEARCH_TARGET"
+if ! grep -q "MoonTVPlus Search Landing" src/app/globals.css; then
+  printf '\n\n' >> src/app/globals.css
+  cat "$SEARCH_WELCOME_CSS" >> src/app/globals.css
+fi
 
 echo "Applying semantic Sidebar hooks..."
 python3 "$SIDEBAR_SCRIPT" src/components/Sidebar.tsx
@@ -196,6 +205,9 @@ grep -q 'MoonTVPlus Custom UI V1.9.1' src/app/globals.css
 grep -q 'media-card-rating' src/components/VideoCard.tsx
 grep -q 'media-card-title' src/components/VideoCard.tsx
 grep -q 'moontv-search-input' "$SEARCH_TARGET"
+grep -q 'moontv-search-welcome' "$SEARCH_TARGET"
+grep -Fq 'searchBase !== SPECIAL_SOURCE_PATH' "$SEARCH_TARGET"
+grep -q 'MoonTVPlus Search Landing' src/app/globals.css
 grep -Fq "href: '/source-search?special=1'" src/components/Sidebar.tsx
 grep -q 'adult-library-grid' src/app/source-search/page.tsx
 grep -Fq 'sourceReportedDay: sourceReportedDay(item.vod_time)' src/app/api/source-search/videos/route.ts
