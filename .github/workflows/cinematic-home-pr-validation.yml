@@ -8,6 +8,7 @@ on:
       - 'tests/**'
       - 'nas/preview-controlled-deploy.py'
       - 'nas/install-preview-controlled-deploy.sh'
+      - 'docs/preview-controlled-deploy-v51.md'
       - '.github/workflows/cinematic-home-pr-validation.yml'
   workflow_dispatch:
 
