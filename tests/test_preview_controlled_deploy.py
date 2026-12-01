@@ -3,6 +3,7 @@
 import importlib.util
 import pathlib
 import unittest
+from unittest.mock import patch, call
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -71,6 +72,52 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn('docker rm -f moontv-core', code)
         self.assertNotIn('"docker", "restart", PRODUCTION', code)
         self.assertNotIn('shell=True', code)
+
+    def test_postcheck_rollback_targets_exact_candidate_and_backup(self):
+        candidate = controller.TAG_PREFIX + "a" * 12
+        previous = controller.TAG_PREFIX + "b" * 12
+        values = {
+            (controller.PREVIEW, "{{.Config.Image}}"): candidate,
+            (controller.BACKUP, "{{.Config.Image}}"): previous,
+            (controller.BACKUP, "{{.State.Running}}"): "false",
+        }
+        with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \\
+             patch.object(controller, "command", return_value="") as commands, \\
+             patch.object(controller, "verify_after_deploy") as health:
+            controller.safe_restore_after_postcheck(candidate, previous)
+            self.assertEqual(commands.call_args_list, [
+                call(["docker", "rm", "-f", controller.PREVIEW], timeout=35),
+                call(["docker", "rename", controller.BACKUP, controller.PREVIEW]),
+                call(["docker", "start", controller.PREVIEW], timeout=35),
+            ])
+            health.assert_called_once_with(previous)
+
+    def test_rollback_refuses_new_or_unauthorized_preview_container(self):
+        candidate = controller.TAG_PREFIX + "a" * 12
+        previous = controller.TAG_PREFIX + "b" * 12
+        for actual, backup, running in [
+            (controller.TAG_PREFIX + "c" * 12, previous, "false"),
+            (candidate, controller.TAG_PREFIX + "d" * 12, "false"),
+            (candidate, previous, "true"),
+        ]:
+            values = {
+                (controller.PREVIEW, "{{.Config.Image}}"): actual,
+                (controller.BACKUP, "{{.Config.Image}}"): backup,
+                (controller.BACKUP, "{{.State.Running}}"): running,
+            }
+            with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \\
+                 patch.object(controller, "command") as commands:
+                with self.assertRaises(controller.Blocked):
+                    controller.safe_restore_after_postcheck(candidate, previous)
+                commands.assert_not_called()
+
+    def test_status_is_read_only(self):
+        with patch.object(controller, "load_state", return_value={
+                "last_success_sha": SHA, "blocked_sha": None, "last_failure": "none"
+             }), patch.object(controller, "ensure_isolated_preview", return_value=controller.TAG_PREFIX + "a" * 12), \\
+             patch.object(controller, "command") as commands:
+            self.assertEqual(controller.controller_status(), 0)
+            commands.assert_not_called()
 
     def test_installer_is_once_and_backs_up_existing_crontab(self):
         installer = (ROOT / "nas" / "install-preview-controlled-deploy.sh").read_text()
