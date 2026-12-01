@@ -58,6 +58,8 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$QUALITY_SCRIPT" ]] || { echo "ERROR: missing $QUALITY_SCRIPT" >&2; exit 2; }
 [[ -f "$OVERLAY_DIR/src/lib/playback-frame-ledger.mjs" ]] || { echo 'ERROR: missing frame ledger' >&2; exit 2; }
 [[ -f "$OVERLAY_DIR/src/lib/playback-frame-ledger.d.mts" ]] || { echo 'ERROR: missing frame ledger types' >&2; exit 2; }
+[[ -f "$OVERLAY_DIR/src/lib/playback-performance-evidence.mjs" ]] || { echo 'ERROR: missing V5 evidence helper' >&2; exit 2; }
+[[ -f "$OVERLAY_DIR/src/lib/playback-performance-evidence.d.mts" ]] || { echo 'ERROR: missing V5 evidence types' >&2; exit 2; }
 [[ -f "$HLS_RENDITION_SCRIPT" ]] || { echo "ERROR: missing $HLS_RENDITION_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_NAV_SCRIPT" ]] || { echo "ERROR: missing $ADULT_NAV_SCRIPT" >&2; exit 2; }
@@ -276,7 +278,7 @@ grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/ap
 grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/api/search/ws/route.ts
 grep -q 'MoonTV Custom Smart Volume V1.8.1' src/app/play/page.tsx
 grep -Fq '<PlaybackQualityPanel' src/app/play/page.tsx
-grep -Fq "data-playback-quality='v4.1'" src/components/PlaybackQualityPanel.tsx
+grep -Fq "data-playback-quality='v5'" src/components/PlaybackQualityPanel.tsx
 grep -Fq "line.startsWith('#EXT-X-MEDIA:')" src/app/api/proxy/vod/m3u8/route.ts
 grep -Fq 'function rewriteRenditionUri(' src/app/api/proxy/vod/m3u8/route.ts
 if grep -Fq 'fetch(' src/components/PlaybackQualityPanel.tsx; then
