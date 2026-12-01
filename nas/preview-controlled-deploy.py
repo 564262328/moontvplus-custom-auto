@@ -214,6 +214,36 @@ def verify_after_deploy(image):
         raise Blocked("Preview HTTP failed: " + code)
 
 
+def safe_restore_after_postcheck(candidate_image, previous_image):
+    """Restore only our own newly created candidate when an audited backup exists.
+
+    The backup and candidate identities must be exact. On any mismatch, stop
+    without removing containers. This is not a general-purpose Docker repair.
+    """
+    if inspect(PREVIEW, "{{.Config.Image}}") != candidate_image:
+        raise Blocked("Rollback refused: current preview is no longer our candidate")
+    if inspect(BACKUP, "{{.Config.Image}}") != previous_image:
+        raise Blocked("Rollback refused: previous image identity mismatch")
+    if inspect(BACKUP, "{{.State.Running}}") != "false":
+        raise Blocked("Rollback refused: backup unexpectedly running")
+    command(["docker", "rm", "-f", PREVIEW], timeout=35)
+    command(["docker", "rename", BACKUP, PREVIEW])
+    command(["docker", "start", PREVIEW], timeout=35)
+    verify_after_deploy(previous_image)
+    print("ROLLBACK_PASS: restored previous isolated preview", flush=True)
+
+
+def controller_status():
+    """Read-only operator status. Never prints preview passwords or tokens."""
+    state = load_state()
+    current = ensure_isolated_preview()
+    print("RUNNING_IMAGE:", current)
+    print("LAST_SUCCESS:", state.get("last_success_sha", "unknown"))
+    print("BLOCKED_SHA:", state.get("blocked_sha") or "none")
+    print("LAST_FAILURE:", state.get("last_failure", "none"))
+    return 0
+
+
 def run(check_only):
     STATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     with LOCK_FILE.open("a+") as stream:
@@ -251,6 +281,8 @@ def run(check_only):
             return 0
 
         # Protect against overwriting a user-managed rollback/corrupt state.
+        helper_succeeded = False
+        previous_image = current
         try:
             obtain_audited_helper()
             archive_old_backup()
@@ -264,6 +296,7 @@ def run(check_only):
                 raise Blocked("Audited preview upgrade returned {}: {}".format(
                     result.returncode, (result.stderr or "")[-700:]
                 ))
+            helper_succeeded = True
             verify_after_deploy(image)
             state.update({"last_success_sha": candidate, "blocked_sha": None,
                           "last_success_utc": int(time.time()), "last_image": image})
@@ -271,12 +304,18 @@ def run(check_only):
             print("DEPLOYMENT_PASS: preview-only CI-gated image verified", flush=True)
             return 0
         except Exception as error:
-            state.update({"blocked_sha": candidate, "last_failure": str(error)[-500:],
+            failure = str(error)
+            if helper_succeeded:
+                # The upgrade helper already passed its own HTTP health check;
+                # only a later post-check failure is eligible for this rollback.
+                try:
+                    safe_restore_after_postcheck(image, previous_image)
+                except Exception as recovery_error:
+                    failure += "; ROLLBACK_NEEDS_REVIEW: " + str(recovery_error)
+            state.update({"blocked_sha": candidate, "last_failure": failure[-500:],
                           "last_failure_utc": int(time.time())})
             save_state(state)
-            print("DEPLOYMENT_BLOCKED:", str(error), file=sys.stderr, flush=True)
-            # Audited helper handles rollback on failed health check. If post-check
-            # fails, leave containers intact for inspection (no blind destructive rollback).
+            print("DEPLOYMENT_BLOCKED:", failure, file=sys.stderr, flush=True)
             return 3
 
 
@@ -285,8 +324,11 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true", help="Read-only inspect GitHub and NAS")
     group.add_argument("--once", action="store_true", help="One CI-gated deployment cycle")
+    group.add_argument("--status", action="store_true", help="Read-only NAS deployment state")
     args = parser.parse_args()
     try:
+        if args.status:
+            return controller_status()
         return run(args.check)
     except (Blocked, OSError, urllib.error.URLError, subprocess.TimeoutExpired) as error:
         print("FAIL_CLOSED:", str(error), file=sys.stderr, flush=True)
