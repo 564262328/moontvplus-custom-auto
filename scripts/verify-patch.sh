@@ -28,6 +28,7 @@ COVERAGE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-coverage.py"
 CMS_MP4_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-mp4-support.py"
 CMS_DETAIL_GUARD_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-detail-guard.py"
 QUALITY_SCRIPT="$AUTOMATION_ROOT/scripts/apply-playback-quality.py"
+HLS_RENDITION_SCRIPT="$AUTOMATION_ROOT/scripts/apply-hls-rendition-proxy.py"
 ADULT_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-home-customization.py"
 ADULT_NAV_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-navigation.py"
 USER_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-user-home-settings.py"
@@ -55,6 +56,7 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$CMS_MP4_SCRIPT" ]] || { echo "ERROR: missing $CMS_MP4_SCRIPT" >&2; exit 2; }
 [[ -f "$CMS_DETAIL_GUARD_SCRIPT" ]] || { echo "ERROR: missing $CMS_DETAIL_GUARD_SCRIPT" >&2; exit 2; }
 [[ -f "$QUALITY_SCRIPT" ]] || { echo "ERROR: missing $QUALITY_SCRIPT" >&2; exit 2; }
+[[ -f "$HLS_RENDITION_SCRIPT" ]] || { echo "ERROR: missing $HLS_RENDITION_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_NAV_SCRIPT" ]] || { echo "ERROR: missing $ADULT_NAV_SCRIPT" >&2; exit 2; }
 [[ -f "$USER_HOME_SCRIPT" ]] || { echo "ERROR: missing $USER_HOME_SCRIPT" >&2; exit 2; }
@@ -200,7 +202,10 @@ echo "Adding read-only playback quality panel..."
 test -f src/components/PlaybackQualityPanel.tsx
 python3 "$QUALITY_SCRIPT" src/app/play/page.tsx
 
-git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts src/components/PlaybackQualityPanel.tsx
+echo "Repairing authenticated HLS alternate rendition URL rewriting..."
+python3 "$HLS_RENDITION_SCRIPT" src/app/api/proxy/vod/m3u8/route.ts
+
+git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts src/components/PlaybackQualityPanel.tsx src/app/api/proxy/vod/m3u8/route.ts
 git add   src/app/source-search/page.tsx   src/components/MobileHeader.tsx   src/components/PageLayout.tsx   src/app/globals.css   src/components/VideoCard.tsx   "$SEARCH_TARGET"   src/components/Sidebar.tsx   src/components/UserMenu.tsx   src/app/play/page.tsx   src/lib/downstream.ts   src/lib/special-source.client.ts   src/app/page.tsx   src/app/under/page.tsx   src/app/api/adult/home/route.ts   src/app/api/search/route.ts   src/app/api/search/ws/route.ts
 
 test -f Dockerfile.preview
@@ -270,6 +275,8 @@ grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/ap
 grep -q 'MoonTV Custom Smart Volume V1.8.1' src/app/play/page.tsx
 grep -Fq '<PlaybackQualityPanel' src/app/play/page.tsx
 grep -Fq "data-playback-quality='v3'" src/components/PlaybackQualityPanel.tsx
+grep -Fq "line.startsWith('#EXT-X-MEDIA:')" src/app/api/proxy/vod/m3u8/route.ts
+grep -Fq 'function rewriteRenditionUri(' src/app/api/proxy/vod/m3u8/route.ts
 if grep -Fq 'fetch(' src/components/PlaybackQualityPanel.tsx; then
   echo 'ERROR: quality panel must not fetch arbitrary video URLs' >&2
   exit 25
