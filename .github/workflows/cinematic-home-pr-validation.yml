@@ -42,6 +42,8 @@ jobs:
         run: python3 -m unittest discover -s automation/tests -p 'test_cms_fixture_detail.py' -v
       - name: Test read-only playback quality panel
         run: python3 -m unittest discover -s automation/tests -p 'test_playback_quality.py' -v
+      - name: Test authenticated HLS rendition URI rewrite
+        run: python3 -m unittest discover -s automation/tests -p 'test_hls_rendition_proxy.py' -v
       - name: Test source-reported provenance adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_source_provenance.py' -v
       - name: Test adult library isolation adapter
