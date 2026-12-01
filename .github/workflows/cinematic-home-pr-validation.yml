@@ -40,6 +40,8 @@ jobs:
         run: python3 -m unittest discover -s automation/tests -p 'test_search_empty_state.py' -v
       - name: Test CMS detail ID and MP4 regression
         run: python3 -m unittest discover -s automation/tests -p 'test_cms_fixture_detail.py' -v
+      - name: Test actual playback frame ledger (72s and resets)
+        run: node --test automation/tests/test_playback_frame_ledger.mjs
       - name: Test read-only playback quality panel
         run: python3 -m unittest discover -s automation/tests -p 'test_playback_quality.py' -v
       - name: Test authenticated HLS rendition URI rewrite
