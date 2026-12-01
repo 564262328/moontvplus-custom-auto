@@ -28,6 +28,13 @@ type PlaybackStats = {
   newDroppedFrames: number | null;
   newTotalFrames: number | null;
   frameCounterResets: number;
+  startupFrames: number;
+  startupDropped: number;
+  stableFrames: number;
+  stableDropped: number;
+  rollingFrames: number;
+  rollingDropped: number;
+  rollingSeconds: number;
 };
 
 const INITIAL: QualitySnapshot = {
@@ -39,6 +46,8 @@ const INITIAL: QualitySnapshot = {
 const EMPTY_STATS: PlaybackStats = {
   stalls: 0, stallSeconds: 0, shifts: [], playbackSeconds: 0,
   newDroppedFrames: null, newTotalFrames: null, frameCounterResets: 0,
+  startupFrames: 0, startupDropped: 0, stableFrames: 0, stableDropped: 0,
+  rollingFrames: 0, rollingDropped: 0, rollingSeconds: 0,
 };
 
 // Interpret samples as observations, not a definitive network/video diagnosis.
@@ -46,6 +55,21 @@ const EMPTY_STATS: PlaybackStats = {
 const MIN_ANALYSIS_SECONDS = 20;
 const MIN_ANALYSIS_FRAMES = 300;
 const REVIEW_DROP_RATE = 0.05;
+const STARTUP_SECONDS = 10;
+const ROLLING_SECONDS = 30;
+type FrameSample = { at: number; frames: number; dropped: number };
+export function recentFrameWindow(
+  samples: FrameSample[],
+  nowSeconds: number,
+): { samples: FrameSample[]; frames: number; dropped: number; seconds: number } {
+  const kept = samples.filter(sample => sample.at > nowSeconds - ROLLING_SECONDS);
+  return {
+    samples: kept,
+    frames: kept.reduce((sum, sample) => sum + sample.frames, 0),
+    dropped: kept.reduce((sum, sample) => sum + sample.dropped, 0),
+    seconds: kept.length ? Math.min(ROLLING_SECONDS, nowSeconds - Math.min(...kept.map(x => x.at))) : 0,
+  };
+}
 
 export function classifyObservedPlayback(
   frames: number | null,
@@ -147,6 +171,8 @@ export default function PlaybackQualityPanel({
     let stalledAt: number | null = null;
     let lastLevel = -1;
     let baseline: FrameBaseline | null = null;
+    let previousTotals: FrameBaseline | null = null;
+    let recentSamples: FrameSample[] = [];
     let previousRefresh = performance.now();
     let sampledPlaybackMs = 0;
     const startAt = performance.now();
@@ -183,11 +209,15 @@ export default function PlaybackQualityPanel({
       if (video !== attached) {
         detach();
         baseline = null;
+        previousTotals = null;
+        recentSamples = [];
         sampledPlaybackMs = 0;
         previousRefresh = performance.now();
         setStats(old => ({
           ...old, newDroppedFrames: null, newTotalFrames: null,
-          playbackSeconds: 0,
+          playbackSeconds: 0, startupFrames: 0, startupDropped: 0,
+          stableFrames: 0, stableDropped: 0, rollingFrames: 0,
+          rollingDropped: 0, rollingSeconds: 0, frameCounterResets: 0,
         }));
         attached = video;
         if (attached) {
@@ -211,12 +241,42 @@ export default function PlaybackQualityPanel({
       const next = readPlaybackQuality(video, sourceUrl);
       const frames = computeFrameDelta(baseline, next.totalFrames, next.droppedFrames);
       baseline = frames.baseline;
+      const playedSeconds = sampledPlaybackMs / 1000;
+      // Compare adjacent cumulative deltas rather than counting the same
+      // browser frames on every 1.2-second refresh.
+      let intervalFrames = 0;
+      let intervalDropped = 0;
+      let hasInterval = false;
+      if (frames.reset || frames.total === null || frames.dropped === null) {
+        previousTotals = null;
+        recentSamples = [];
+      } else if (previousTotals) {
+        intervalFrames = frames.total - previousTotals.total;
+        intervalDropped = frames.dropped - previousTotals.dropped;
+        hasInterval = intervalFrames >= 0 && intervalDropped >= 0 &&
+          intervalDropped <= intervalFrames && intervalFrames > 0;
+      }
+      if (frames.total !== null && frames.dropped !== null) {
+        previousTotals = { total: frames.total, dropped: frames.dropped };
+      }
+      if (hasInterval) {
+        recentSamples.push({ at: playedSeconds, frames: intervalFrames, dropped: intervalDropped });
+      }
+      const rolling = recentFrameWindow(recentSamples, playedSeconds);
+      recentSamples = rolling.samples;
       setStats(old => ({
         ...old,
-        playbackSeconds: Math.round(sampledPlaybackMs / 1000),
+        playbackSeconds: Math.round(playedSeconds),
         newTotalFrames: frames.total,
         newDroppedFrames: frames.dropped,
         frameCounterResets: old.frameCounterResets + (frames.reset ? 1 : 0),
+        startupFrames: old.startupFrames + (hasInterval && playedSeconds <= STARTUP_SECONDS ? intervalFrames : 0),
+        startupDropped: old.startupDropped + (hasInterval && playedSeconds <= STARTUP_SECONDS ? intervalDropped : 0),
+        stableFrames: old.stableFrames + (hasInterval && playedSeconds > STARTUP_SECONDS ? intervalFrames : 0),
+        stableDropped: old.stableDropped + (hasInterval && playedSeconds > STARTUP_SECONDS ? intervalDropped : 0),
+        rollingFrames: rolling.frames,
+        rollingDropped: rolling.dropped,
+        rollingSeconds: rolling.seconds,
       }));
       setSnapshot(old =>
         JSON.stringify(old) === JSON.stringify(next) ? old : next
@@ -261,8 +321,17 @@ export default function PlaybackQualityPanel({
   const deltaRate = stats.newTotalFrames && stats.newDroppedFrames !== null
     ? (100 * stats.newDroppedFrames / stats.newTotalFrames).toFixed(1) + '%'
     : '样本不足';
+  const rollingRate = stats.rollingFrames > 0
+    ? (100 * stats.rollingDropped / stats.rollingFrames).toFixed(1) + '%'
+    : '样本不足';
+  const startupRate = stats.startupFrames > 0
+    ? (100 * stats.startupDropped / stats.startupFrames).toFixed(1) + '%'
+    : '样本不足';
+  const stableRate = stats.stableFrames > 0
+    ? (100 * stats.stableDropped / stats.stableFrames).toFixed(1) + '%'
+    : '样本不足';
   const analysis = classifyObservedPlayback(
-    stats.newTotalFrames, stats.newDroppedFrames, stats.playbackSeconds
+    stats.rollingFrames, stats.rollingDropped, stats.rollingSeconds
   );
   const interpretation = analysis === 'insufficient'
     ? '观察时间或新增帧数不足，暂不判断流畅度'
@@ -272,7 +341,7 @@ export default function PlaybackQualityPanel({
 
   return (
     <details
-      data-playback-quality='v3'
+      data-playback-quality='v4'
       className='mt-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs text-gray-300'
     >
       <summary className='flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1'>
@@ -304,11 +373,15 @@ export default function PlaybackQualityPanel({
         <div>本次观察新增总帧：{stats.newTotalFrames ?? '不可用'}</div>
         <div>新增丢帧比例：{deltaRate}</div>
         <div>观察到的播放时长：{stats.playbackSeconds} 秒</div>
+        <div>启动期丢帧（前约 10 秒）：{stats.startupDropped}/{stats.startupFrames} · {startupRate}</div>
+        <div>稳定期丢帧（10 秒后）：{stats.stableDropped}/{stats.stableFrames} · {stableRate}</div>
+        <div>最近 30 秒新增丢帧：{stats.rollingDropped}/{stats.rollingFrames} · {rollingRate}</div>
+        <div>滚动窗口覆盖观察：约 {stats.rollingSeconds.toFixed(1)} 秒</div>
         {stats.frameCounterResets > 0 && (
           <div>帧计数器重置：{stats.frameCounterResets} 次（重新建立基线）</div>
         )}
         <div className='sm:col-span-2 text-gray-400' role='status'>
-          播放观察结论：{interpretation}
+          最近窗口观察结论：{interpretation}
         </div>
       </div>
       {snapshot.isHls && (
@@ -322,9 +395,9 @@ export default function PlaybackQualityPanel({
         </div>
       )}
       <p className='mt-3 text-gray-500'>
-        V3 统计从本次面板观察时刻起算；浏览器累计帧数和新增帧数分开显示。
-        丢帧比例按新增丢帧／新增总帧计算。仅在观察播放至少 20 秒且新增帧数不少于 300 帧时给出参考提示。
-        缓冲时长为事件近似值；档位变化可能遗漏 1.2 秒采样间隔内的快速切换。
+        V4 按本次面板观察到的播放时间区分前约 10 秒与后续阶段，显示最近 30 秒的采样帧数。
+        统计窗口只包含实际采集的样本，不包含未播放或页面后台未采集的时间；每 1.2 秒采样可能漏掉快速切换。
+        只有窗口观察至少 20 秒且新增帧数不少于 300 帧才给出参考提示。缓冲时长为近似值。
         未测量实际网络吞吐或平均码率，不能仅据此诊断网络质量。
       </p>
     </details>
