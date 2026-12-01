@@ -47,8 +47,20 @@ def get_json(url):
     req = urllib.request.Request(
         url, headers={"User-Agent": "moontv-preview-controlled-deploy/1", "Accept": "application/vnd.github+json"}
     )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        # King has a local HTTP proxy; cron has no inherited interactive proxy
+        # environment. Fallback is limited to the same public GitHub API URL.
+        result = subprocess.run(
+            ["curl", "-fsSL", "--max-time", "25", "--proxy",
+             "http://127.0.0.1:7890", "-H", "Accept: application/vnd.github+json",
+             url], capture_output=True, text=True, timeout=35,
+        )
+        if result.returncode != 0:
+            raise Blocked("GitHub API unreachable (direct and local proxy)")
+        return json.loads(result.stdout)
 
 
 def verified_candidate(pr, runs):
@@ -166,8 +178,18 @@ def obtain_audited_helper():
     url = ("https://raw.githubusercontent.com/" + REPO + "/" +
            UPGRADE_AUDITED_SHA + "/nas/upgrade-v21-preview.sh")
     req = urllib.request.Request(url, headers={"User-Agent": "moontv-controlled-deploy/1"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        helper = r.read(30000)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            helper = r.read(30000)
+    except OSError:
+        result = subprocess.run(
+            ["curl", "-fsSL", "--max-time", "35", "--proxy",
+             "http://127.0.0.1:7890", url],
+            capture_output=True, timeout=45,
+        )
+        if result.returncode != 0:
+            raise Blocked("Pinned upgrade helper unreachable (direct and proxy)")
+        helper = result.stdout[:30000]
     if not helper.startswith(b"#!/bin/sh\n") or b"moontv-v21-preview-rollback" not in helper:
         raise Blocked("Audited helper content invalid")
     SCRIPT_FILE.write_bytes(helper)
