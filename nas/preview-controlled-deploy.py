@@ -169,7 +169,12 @@ def archive_old_backup():
     archived = "moontv-v21-preview-archive-{}".format(old_image[len(TAG_PREFIX):])
     duplicate = subprocess.run(["docker", "inspect", archived], capture_output=True).returncode == 0
     if duplicate:
-        raise Blocked("Rollback archive already exists, refusing overwrite: " + archived)
+        # A previous rollback container from the same image might already have
+        # been archived. Retain both, and never overwrite a container.
+        archived = archived + "-" + time.strftime("%Y%m%d%H%M%S", time.gmtime())
+        still_exists = subprocess.run(["docker", "inspect", archived], capture_output=True).returncode == 0
+        if still_exists:
+            raise Blocked("Rollback archive collision, refusing overwrite: " + archived)
     command(["docker", "rename", BACKUP, archived])
     print("Archived previous rollback:", archived, flush=True)
 
