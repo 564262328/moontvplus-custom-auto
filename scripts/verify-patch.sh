@@ -27,6 +27,7 @@ SIDEBAR_SCRIPT="$AUTOMATION_ROOT/scripts/apply-sidebar-customization.py"
 COVERAGE_SCRIPT="$AUTOMATION_ROOT/scripts/apply-search-coverage.py"
 CMS_MP4_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-mp4-support.py"
 CMS_DETAIL_GUARD_SCRIPT="$AUTOMATION_ROOT/scripts/apply-cms-detail-guard.py"
+QUALITY_SCRIPT="$AUTOMATION_ROOT/scripts/apply-playback-quality.py"
 ADULT_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-home-customization.py"
 ADULT_NAV_SCRIPT="$AUTOMATION_ROOT/scripts/apply-adult-navigation.py"
 USER_HOME_SCRIPT="$AUTOMATION_ROOT/scripts/apply-user-home-settings.py"
@@ -53,6 +54,7 @@ OVERLAY_DIR="$AUTOMATION_ROOT/custom/overlays"
 [[ -f "$COVERAGE_SCRIPT" ]] || { echo "ERROR: missing $COVERAGE_SCRIPT" >&2; exit 2; }
 [[ -f "$CMS_MP4_SCRIPT" ]] || { echo "ERROR: missing $CMS_MP4_SCRIPT" >&2; exit 2; }
 [[ -f "$CMS_DETAIL_GUARD_SCRIPT" ]] || { echo "ERROR: missing $CMS_DETAIL_GUARD_SCRIPT" >&2; exit 2; }
+[[ -f "$QUALITY_SCRIPT" ]] || { echo "ERROR: missing $QUALITY_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_HOME_SCRIPT" ]] || { echo "ERROR: missing $ADULT_HOME_SCRIPT" >&2; exit 2; }
 [[ -f "$ADULT_NAV_SCRIPT" ]] || { echo "ERROR: missing $ADULT_NAV_SCRIPT" >&2; exit 2; }
 [[ -f "$USER_HOME_SCRIPT" ]] || { echo "ERROR: missing $USER_HOME_SCRIPT" >&2; exit 2; }
@@ -194,7 +196,11 @@ cp -a "$OVERLAY_DIR/." .
 echo "Adding source-reported CMS dates without touching source permission boundaries..."
 python3 "$SOURCE_PROVENANCE_SCRIPT" .
 
-git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts
+echo "Adding read-only playback quality panel..."
+test -f src/components/PlaybackQualityPanel.tsx
+python3 "$QUALITY_SCRIPT" src/app/play/page.tsx
+
+git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts src/components/PlaybackQualityPanel.tsx
 git add   src/app/source-search/page.tsx   src/components/MobileHeader.tsx   src/components/PageLayout.tsx   src/app/globals.css   src/components/VideoCard.tsx   "$SEARCH_TARGET"   src/components/Sidebar.tsx   src/components/UserMenu.tsx   src/app/play/page.tsx   src/lib/downstream.ts   src/lib/special-source.client.ts   src/app/page.tsx   src/app/under/page.tsx   src/app/api/adult/home/route.ts   src/app/api/search/route.ts   src/app/api/search/ws/route.ts
 
 test -f Dockerfile.preview
@@ -262,6 +268,12 @@ grep -q "SearchPageClient searchBase='/under'" src/app/under/page.tsx
 grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/api/search/route.ts
 grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/api/search/ws/route.ts
 grep -q 'MoonTV Custom Smart Volume V1.8.1' src/app/play/page.tsx
+grep -Fq '<PlaybackQualityPanel' src/app/play/page.tsx
+grep -Fq "data-playback-quality='v1'" src/components/PlaybackQualityPanel.tsx
+if grep -Fq 'fetch(' src/components/PlaybackQualityPanel.tsx; then
+  echo 'ERROR: quality panel must not fetch arbitrary video URLs' >&2
+  exit 25
+fi
 grep -q "name: 'smart-volume'" src/app/play/page.tsx
 grep -q "createDynamicsCompressor()" src/app/play/page.tsx
 grep -q "智能音量均衡" src/components/UserMenu.tsx
