@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { emptyFrameLedger, observeFrameCounter } from '@/lib/playback-frame-ledger.mjs';
+import { explainPlaybackEvidence, summarizePresentationSamples } from '@/lib/playback-performance-evidence.mjs';
 
 type QualitySnapshot = {
   width: number;
@@ -30,6 +31,11 @@ type PlaybackStats = {
   newTotalFrames: number | null;
   frameCounterResets: number;
   samplingGaps: number;
+  foregroundSeconds: number;
+  hiddenSeconds: number;
+  presentedCallbacks: number;
+  callbackSupported: boolean;
+  playbackRate: number;
   startupFrames: number;
   startupDropped: number;
   stableFrames: number;
@@ -51,6 +57,8 @@ const EMPTY_STATS: PlaybackStats = {
   stalls: 0, stallSeconds: 0, shifts: [], playbackSeconds: 0,
   newDroppedFrames: null, newTotalFrames: null, frameCounterResets: 0,
   samplingGaps: 0, observedFrames: 0, observedDropped: 0,
+  foregroundSeconds: 0, hiddenSeconds: 0,
+  presentedCallbacks: 0, callbackSupported: false, playbackRate: 1,
   startupFrames: 0, startupDropped: 0, stableFrames: 0, stableDropped: 0,
   rollingFrames: 0, rollingDropped: 0, rollingSeconds: 0,
 };
@@ -178,7 +186,34 @@ export default function PlaybackQualityPanel({
     let ledger = emptyFrameLedger();
     let previousRefresh = performance.now();
     let sampledPlaybackMs = 0;
+    let foregroundMs = 0;
+    let hiddenMs = 0;
+    let presentedCallbacks = 0;
+    let callbackHandle: number | null = null;
+    let callbackVideo: HTMLVideoElement | null = null;
     const startAt = performance.now();
+
+    const stopPresentation = () => {
+      if (callbackHandle !== null && callbackVideo?.cancelVideoFrameCallback) {
+        callbackVideo.cancelVideoFrameCallback(callbackHandle);
+      }
+      callbackHandle = null;
+      callbackVideo = null;
+    };
+    const startPresentation = (video: HTMLVideoElement) => {
+      stopPresentation();
+      if (!video.requestVideoFrameCallback) return;
+      callbackVideo = video;
+      const countPresented = () => {
+        if (!alive || callbackVideo !== video) return;
+        // This is a presentation callback, not source FPS or decoder throughput.
+        if (!video.paused && !video.seeking && document.visibilityState === 'visible') {
+          presentedCallbacks += 1;
+        }
+        callbackHandle = video.requestVideoFrameCallback(countPresented);
+      };
+      callbackHandle = video.requestVideoFrameCallback(countPresented);
+    };
 
     const beginStall = () => {
       // Do not count seek or pause as network buffering.
@@ -195,6 +230,7 @@ export default function PlaybackQualityPanel({
     };
     const detach = () => {
       if (!attached) return;
+      stopPresentation();
       attached.removeEventListener('waiting', beginStall);
       attached.removeEventListener('stalled', beginStall);
       attached.removeEventListener('playing', endStall);
@@ -213,6 +249,9 @@ export default function PlaybackQualityPanel({
         detach();
         ledger = emptyFrameLedger();
         sampledPlaybackMs = 0;
+        foregroundMs = 0;
+        hiddenMs = 0;
+        presentedCallbacks = 0;
         previousRefresh = performance.now();
         setStats(old => ({
           ...old, newDroppedFrames: null, newTotalFrames: null,
@@ -220,9 +259,12 @@ export default function PlaybackQualityPanel({
           stableFrames: 0, stableDropped: 0, rollingFrames: 0,
           rollingDropped: 0, rollingSeconds: 0, frameCounterResets: 0,
           samplingGaps: 0, observedFrames: 0, observedDropped: 0,
+  foregroundSeconds: 0, hiddenSeconds: 0,
+  presentedCallbacks: 0, callbackSupported: false, playbackRate: 1,
         }));
         attached = video;
         if (attached) {
+          startPresentation(attached);
           attached.addEventListener('waiting', beginStall);
           attached.addEventListener('stalled', beginStall);
           attached.addEventListener('playing', endStall);
@@ -236,7 +278,10 @@ export default function PlaybackQualityPanel({
       // Count observed playing time, not paused time or time seeking.
       if (video && !video.paused && !video.seeking && !video.ended &&
           video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-        sampledPlaybackMs += Math.max(0, now - previousRefresh);
+        const elapsed = Math.max(0, now - previousRefresh);
+        sampledPlaybackMs += elapsed;
+        if (document.visibilityState === 'visible') foregroundMs += elapsed;
+        else hiddenMs += elapsed;
       }
       previousRefresh = now;
 
@@ -250,6 +295,11 @@ export default function PlaybackQualityPanel({
       setStats(old => ({
         ...old,
         playbackSeconds: Math.round(playedSeconds),
+        foregroundSeconds: Math.round(foregroundMs / 1000),
+        hiddenSeconds: Math.round(hiddenMs / 1000),
+        presentedCallbacks,
+        callbackSupported: !!video?.requestVideoFrameCallback,
+        playbackRate: video?.playbackRate ?? 1,
         newTotalFrames: ledger.observedFrames,
         newDroppedFrames: ledger.observedDropped,
         frameCounterResets: ledger.resets,
@@ -319,6 +369,18 @@ export default function PlaybackQualityPanel({
   const analysis = classifyObservedPlayback(
     stats.rollingFrames, stats.rollingDropped, stats.rollingSeconds
   );
+  const presentation = summarizePresentationSamples(
+    stats.presentedCallbacks, stats.foregroundSeconds
+  );
+  const evidence = explainPlaybackEvidence({
+    decodedTotal: stats.observedFrames,
+    decodedDropped: stats.observedDropped,
+    foregroundSeconds: stats.foregroundSeconds,
+    hiddenSeconds: stats.hiddenSeconds,
+    presentedCallbacks: stats.presentedCallbacks,
+    callbackSupported: stats.callbackSupported,
+    bufferingEvents: stats.stalls,
+  });
   const interpretation = analysis === 'insufficient'
     ? '观察时间或新增帧数不足，暂不判断流畅度'
     : analysis === 'review'
@@ -327,7 +389,7 @@ export default function PlaybackQualityPanel({
 
   return (
     <details
-      data-playback-quality='v4.1'
+      data-playback-quality='v5'
       className='mt-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs text-gray-300'
     >
       <summary className='flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1'>
@@ -365,6 +427,12 @@ export default function PlaybackQualityPanel({
         <div>稳定期丢帧（10 秒后）：{stats.stableDropped}/{stats.stableFrames} · {stableRate}</div>
         <div>最近 30 秒新增丢帧：{stats.rollingDropped}/{stats.rollingFrames} · {rollingRate}</div>
         <div>滚动窗口覆盖观察：约 {stats.rollingSeconds.toFixed(1)} 秒</div>
+        <div>前台播放观察：约 {stats.foregroundSeconds} 秒</div>
+        <div>后台播放观察：约 {stats.hiddenSeconds} 秒</div>
+        <div>播放倍速：{stats.playbackRate.toFixed(2)}×</div>
+        <div>画面呈现回调：{stats.callbackSupported ? stats.presentedCallbacks : '浏览器不支持'}</div>
+        <div>前台画面呈现回调频率：{presentation.callbackRate === null ? '样本不足' : presentation.callbackRate.toFixed(1) + ' 次/秒'}</div>
+        <div className='sm:col-span-2 text-gray-400' role='status'>播放性能诊断：{evidence}</div>
         {stats.frameCounterResets > 0 && (
           <div>帧计数器重置：{stats.frameCounterResets} 次（重新建立基线，保留此前已观察区间）</div>
         )}
@@ -386,7 +454,8 @@ export default function PlaybackQualityPanel({
         </div>
       )}
       <p className='mt-3 text-gray-500'>
-        V4.1 逐次帧采样采用同一账本：本次新增总帧＝启动期总帧＋稳定期总帧，
+        V5 在浏览器支持时读取 requestVideoFrameCallback 呈现回调；回调频率不是源视频 FPS，也无法单独证明硬件解码状态。
+        页面在后台运行的时间另行标注，以免误判浏览器限频。V4.1 逐次帧采样采用同一账本：本次新增总帧＝启动期总帧＋稳定期总帧，
         本次新增丢帧也可与两阶段相加核对。浏览器原始累计值可能包含监测开始前的帧，因此不必等于本次观察值。
         最近 30 秒是上述观察数据的滑动子集，不应再与启动期、稳定期相加。
         统计窗口只包含实际采集的样本，不包含未播放或页面后台未采集的时间；每 1.2 秒采样可能漏掉快速切换。
