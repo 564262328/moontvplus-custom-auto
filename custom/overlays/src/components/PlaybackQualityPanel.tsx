@@ -24,6 +24,10 @@ type PlaybackStats = {
   stalls: number;
   stallSeconds: number;
   shifts: QualityShift[];
+  playbackSeconds: number;
+  newDroppedFrames: number | null;
+  newTotalFrames: number | null;
+  frameCounterResets: number;
 };
 
 const INITIAL: QualitySnapshot = {
@@ -32,7 +36,48 @@ const INITIAL: QualitySnapshot = {
   droppedFrames: null, totalFrames: null,
 };
 
-const EMPTY_STATS: PlaybackStats = { stalls: 0, stallSeconds: 0, shifts: [] };
+const EMPTY_STATS: PlaybackStats = {
+  stalls: 0, stallSeconds: 0, shifts: [], playbackSeconds: 0,
+  newDroppedFrames: null, newTotalFrames: null, frameCounterResets: 0,
+};
+
+// Interpret samples as observations, not a definitive network/video diagnosis.
+// A ten-second test clip is too short for a stability warning.
+const MIN_ANALYSIS_SECONDS = 20;
+const MIN_ANALYSIS_FRAMES = 300;
+const REVIEW_DROP_RATE = 0.05;
+
+export function classifyObservedPlayback(
+  frames: number | null,
+  dropped: number | null,
+  seconds: number,
+): 'insufficient' | 'review' | 'observed' {
+  if (frames === null || dropped === null ||
+      frames < MIN_ANALYSIS_FRAMES || seconds < MIN_ANALYSIS_SECONDS) {
+    return 'insufficient';
+  }
+  return dropped / Math.max(frames, 1) >= REVIEW_DROP_RATE ? 'review' : 'observed';
+}
+
+type FrameBaseline = { total: number; dropped: number };
+export function computeFrameDelta(
+  baseline: FrameBaseline | null,
+  total: number | null,
+  dropped: number | null
+): { baseline: FrameBaseline | null; total: number | null; dropped: number | null; reset: boolean } {
+  if (total === null || dropped === null || total < 0 || dropped < 0 || dropped > total) {
+    return { baseline, total: null, dropped: null, reset: false };
+  }
+  if (!baseline || total < baseline.total || dropped < baseline.dropped) {
+    return { baseline: { total, dropped }, total: 0, dropped: 0, reset: !!baseline };
+  }
+  const deltaTotal = total - baseline.total;
+  const deltaDropped = dropped - baseline.dropped;
+  if (deltaDropped > deltaTotal) {
+    return { baseline: { total, dropped }, total: 0, dropped: 0, reset: true };
+  }
+  return { baseline, total: deltaTotal, dropped: deltaDropped, reset: false };
+}
 const MAX_SHIFTS = 8;
 
 type HlsLevel = { width?: number; height?: number; bitrate?: number };
@@ -101,6 +146,9 @@ export default function PlaybackQualityPanel({
     let attached: HTMLVideoElement | null = null;
     let stalledAt: number | null = null;
     let lastLevel = -1;
+    let baseline: FrameBaseline | null = null;
+    let previousRefresh = performance.now();
+    let sampledPlaybackMs = 0;
     const startAt = performance.now();
 
     const beginStall = () => {
@@ -134,6 +182,13 @@ export default function PlaybackQualityPanel({
       const video = getVideo();
       if (video !== attached) {
         detach();
+        baseline = null;
+        sampledPlaybackMs = 0;
+        previousRefresh = performance.now();
+        setStats(old => ({
+          ...old, newDroppedFrames: null, newTotalFrames: null,
+          playbackSeconds: 0,
+        }));
         attached = video;
         if (attached) {
           attached.addEventListener('waiting', beginStall);
@@ -145,7 +200,24 @@ export default function PlaybackQualityPanel({
           attached.addEventListener('ended', endStall);
         }
       }
+      const now = performance.now();
+      // Count observed playing time, not paused time or time seeking.
+      if (video && !video.paused && !video.seeking && !video.ended &&
+          video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        sampledPlaybackMs += Math.max(0, now - previousRefresh);
+      }
+      previousRefresh = now;
+
       const next = readPlaybackQuality(video, sourceUrl);
+      const frames = computeFrameDelta(baseline, next.totalFrames, next.droppedFrames);
+      baseline = frames.baseline;
+      setStats(old => ({
+        ...old,
+        playbackSeconds: Math.round(sampledPlaybackMs / 1000),
+        newTotalFrames: frames.total,
+        newDroppedFrames: frames.dropped,
+        frameCounterResets: old.frameCounterResets + (frames.reset ? 1 : 0),
+      }));
       setSnapshot(old =>
         JSON.stringify(old) === JSON.stringify(next) ? old : next
       );
@@ -186,10 +258,21 @@ export default function PlaybackQualityPanel({
     : '未提供';
   const type = snapshot.isHls ? 'HLS'
     : /\.mp4(?:$|[?#])/i.test(sourceUrl) ? 'MP4' : '其他/未知';
+  const deltaRate = stats.newTotalFrames && stats.newDroppedFrames !== null
+    ? (100 * stats.newDroppedFrames / stats.newTotalFrames).toFixed(1) + '%'
+    : '样本不足';
+  const analysis = classifyObservedPlayback(
+    stats.newTotalFrames, stats.newDroppedFrames, stats.playbackSeconds
+  );
+  const interpretation = analysis === 'insufficient'
+    ? '观察时间或新增帧数不足，暂不判断流畅度'
+    : analysis === 'review'
+      ? '观察期间丢帧比例偏高，建议结合设备负载和实际卡顿进一步排查'
+      : '观察期间未触发丢帧比例提示，不代表视频质量已获认证';
 
   return (
     <details
-      data-playback-quality='v2'
+      data-playback-quality='v3'
       className='mt-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs text-gray-300'
     >
       <summary className='flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1'>
@@ -215,8 +298,18 @@ export default function PlaybackQualityPanel({
         )}
         <div>缓冲事件：{stats.stalls} 次</div>
         <div>已结束缓冲累计：{stats.stallSeconds.toFixed(1)} 秒</div>
-        <div>浏览器报告丢帧：{snapshot.droppedFrames ?? '不可用'}</div>
-        <div>浏览器报告总帧：{snapshot.totalFrames ?? '不可用'}</div>
+        <div>浏览器累计丢帧：{snapshot.droppedFrames ?? '不可用'}</div>
+        <div>浏览器累计总帧：{snapshot.totalFrames ?? '不可用'}</div>
+        <div>本次观察新增丢帧：{stats.newDroppedFrames ?? '不可用'}</div>
+        <div>本次观察新增总帧：{stats.newTotalFrames ?? '不可用'}</div>
+        <div>新增丢帧比例：{deltaRate}</div>
+        <div>观察到的播放时长：{stats.playbackSeconds} 秒</div>
+        {stats.frameCounterResets > 0 && (
+          <div>帧计数器重置：{stats.frameCounterResets} 次（重新建立基线）</div>
+        )}
+        <div className='sm:col-span-2 text-gray-400' role='status'>
+          播放观察结论：{interpretation}
+        </div>
       </div>
       {snapshot.isHls && (
         <div className='mt-2 border-t border-white/10 pt-2'>
@@ -229,8 +322,10 @@ export default function PlaybackQualityPanel({
         </div>
       )}
       <p className='mt-3 text-gray-500'>
-        仅显示解码尺寸、源声明信息及浏览器可用的播放统计；
-        缓冲统计为本面板观察期间的近似值。未测量实际网络吞吐或平均码率。
+        V3 统计从本次面板观察时刻起算；浏览器累计帧数和新增帧数分开显示。
+        丢帧比例按新增丢帧／新增总帧计算。仅在观察播放至少 20 秒且新增帧数不少于 300 帧时给出参考提示。
+        缓冲时长为事件近似值；档位变化可能遗漏 1.2 秒采样间隔内的快速切换。
+        未测量实际网络吞吐或平均码率，不能仅据此诊断网络质量。
       </p>
     </details>
   );
