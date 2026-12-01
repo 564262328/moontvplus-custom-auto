@@ -269,7 +269,7 @@ grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/ap
 grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/api/search/ws/route.ts
 grep -q 'MoonTV Custom Smart Volume V1.8.1' src/app/play/page.tsx
 grep -Fq '<PlaybackQualityPanel' src/app/play/page.tsx
-grep -Fq "data-playback-quality='v1'" src/components/PlaybackQualityPanel.tsx
+grep -Fq "data-playback-quality='v2'" src/components/PlaybackQualityPanel.tsx
 if grep -Fq 'fetch(' src/components/PlaybackQualityPanel.tsx; then
   echo 'ERROR: quality panel must not fetch arbitrary video URLs' >&2
   exit 25
