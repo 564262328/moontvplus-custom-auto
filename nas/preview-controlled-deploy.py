@@ -231,11 +231,17 @@ def safe_restore_after_postcheck(candidate_image, previous_image):
         raise Blocked("Rollback refused: previous image identity mismatch")
     if inspect(BACKUP, "{{.State.Running}}") != "false":
         raise Blocked("Rollback refused: backup unexpectedly running")
-    command(["docker", "rm", "-f", PREVIEW], timeout=35)
+    quarantined = "moontv-v21-preview-failed-" + candidate_image[len(TAG_PREFIX):]
+    if subprocess.run(["docker", "inspect", quarantined], capture_output=True).returncode == 0:
+        raise Blocked("Rollback refused: quarantine name already exists")
+    # Preserve the failed candidate rather than deleting evidence. It must be
+    # stopped before renaming, otherwise it continues owning port 18081.
+    command(["docker", "stop", PREVIEW], timeout=40)
+    command(["docker", "rename", PREVIEW, quarantined])
     command(["docker", "rename", BACKUP, PREVIEW])
-    command(["docker", "start", PREVIEW], timeout=35)
+    command(["docker", "start", PREVIEW], timeout=40)
     verify_after_deploy(previous_image)
-    print("ROLLBACK_PASS: restored previous isolated preview", flush=True)
+    print("ROLLBACK_PASS: restored previous isolated preview; failed candidate preserved:", quarantined, flush=True)
 
 
 def controller_status():
