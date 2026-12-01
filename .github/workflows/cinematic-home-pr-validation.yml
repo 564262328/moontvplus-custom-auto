@@ -6,6 +6,8 @@ on:
       - 'custom/**'
       - 'scripts/**'
       - 'tests/**'
+      - 'nas/preview-controlled-deploy.py'
+      - 'nas/install-preview-controlled-deploy.sh'
       - '.github/workflows/cinematic-home-pr-validation.yml'
   workflow_dispatch:
 
@@ -34,12 +36,16 @@ jobs:
           sh -n automation/nas/start-v21-preview.sh
           sh -n automation/nas/upgrade-v21-preview.sh
           sh -n automation/nas/verify-v21-preview.sh
+          sh -n automation/nas/install-preview-controlled-deploy.sh
+          python3 -m py_compile automation/nas/preview-controlled-deploy.py
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
       - name: Test ordinary search landing and special source isolation
         run: python3 -m unittest discover -s automation/tests -p 'test_search_empty_state.py' -v
       - name: Test CMS detail ID and MP4 regression
         run: python3 -m unittest discover -s automation/tests -p 'test_cms_fixture_detail.py' -v
+      - name: Test CI-gated autonomous NAS preview deploy controller
+        run: python3 -m unittest discover -s automation/tests -p 'test_preview_controlled_deploy.py' -v
       - name: Test V5 visibility and decoded-vs-presented evidence
         run: node --test automation/tests/test_playback_performance_evidence.mjs
       - name: Test actual playback frame ledger (72s and resets)
