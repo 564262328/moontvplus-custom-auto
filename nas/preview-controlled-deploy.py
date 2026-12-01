@@ -229,7 +229,15 @@ def run(check_only):
         if not SHA_RE.fullmatch(head_sha):
             raise Blocked("Bad PR head")
         runs = get_json(API_BASE + "/actions/runs?event=pull_request&head_sha=" + head_sha + "&per_page=100")
-        candidate = verified_candidate(pr, runs.get("workflow_runs", []))
+        try:
+            candidate = verified_candidate(pr, runs.get("workflow_runs", []))
+        except Blocked as error:
+            if str(error).startswith("Required CI not successful:"):
+                # The cron stays armed while a new commit is building, with
+                # zero deployment and no user intervention required.
+                print("PENDING_CI: no deployment until both checks succeed", flush=True)
+                return 0
+            raise
         image = TAG_PREFIX + candidate[:12]
         print("CURRENT:", current, "CANDIDATE:", image, flush=True)
         if current == image:
