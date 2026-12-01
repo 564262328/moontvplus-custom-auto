@@ -22,9 +22,12 @@ mkdir -p "$CTRL"
 chmod 700 "$CTRL"
 TEMP="$CTRL/.runner-download-$$"
 trap 'rm -f "$TEMP"' EXIT HUP INT TERM
-curl -fsSL --retry 3 --connect-timeout 10 --max-time 50 \
-  "https://raw.githubusercontent.com/564262328/moontvplus-custom-auto/$SHA/nas/preview-controlled-deploy.py" \
-  -o "$TEMP"
+RAW="https://raw.githubusercontent.com/564262328/moontvplus-custom-auto/$SHA/nas/preview-controlled-deploy.py"
+if ! curl -fsSL --retry 2 --connect-timeout 10 --max-time 50 "$RAW" -o "$TEMP"; then
+  echo "Direct GitHub download failed; trying King localhost proxy..."
+  curl -fsSL --retry 2 --connect-timeout 10 --max-time 50 \
+    --proxy http://127.0.0.1:7890 "$RAW" -o "$TEMP"
+fi
 python3 -m py_compile "$TEMP"
 chmod 700 "$TEMP"
 
