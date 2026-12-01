@@ -81,8 +81,8 @@ class ControllerTests(unittest.TestCase):
             (controller.BACKUP, "{{.Config.Image}}"): previous,
             (controller.BACKUP, "{{.State.Running}}"): "false",
         }
-        with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \\
-             patch.object(controller, "command", return_value="") as commands, \\
+        with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \
+             patch.object(controller, "command", return_value="") as commands, \
              patch.object(controller, "verify_after_deploy") as health:
             controller.safe_restore_after_postcheck(candidate, previous)
             self.assertEqual(commands.call_args_list, [
@@ -105,7 +105,7 @@ class ControllerTests(unittest.TestCase):
                 (controller.BACKUP, "{{.Config.Image}}"): backup,
                 (controller.BACKUP, "{{.State.Running}}"): running,
             }
-            with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \\
+            with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \
                  patch.object(controller, "command") as commands:
                 with self.assertRaises(controller.Blocked):
                     controller.safe_restore_after_postcheck(candidate, previous)
@@ -114,7 +114,7 @@ class ControllerTests(unittest.TestCase):
     def test_status_is_read_only(self):
         with patch.object(controller, "load_state", return_value={
                 "last_success_sha": SHA, "blocked_sha": None, "last_failure": "none"
-             }), patch.object(controller, "ensure_isolated_preview", return_value=controller.TAG_PREFIX + "a" * 12), \\
+             }), patch.object(controller, "ensure_isolated_preview", return_value=controller.TAG_PREFIX + "a" * 12), \
              patch.object(controller, "command") as commands:
             self.assertEqual(controller.controller_status(), 0)
             commands.assert_not_called()
