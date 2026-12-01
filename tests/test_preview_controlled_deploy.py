@@ -82,13 +82,15 @@ class ControllerTests(unittest.TestCase):
             (controller.BACKUP, "{{.State.Running}}"): "false",
         }
         with patch.object(controller, "inspect", side_effect=lambda name, field: values[(name, field)]), \
+             patch.object(controller.subprocess, "run", return_value=type("Proc", (), {"returncode": 1})()), \
              patch.object(controller, "command", return_value="") as commands, \
              patch.object(controller, "verify_after_deploy") as health:
             controller.safe_restore_after_postcheck(candidate, previous)
             self.assertEqual(commands.call_args_list, [
-                call(["docker", "rm", "-f", controller.PREVIEW], timeout=35),
+                call(["docker", "stop", controller.PREVIEW], timeout=40),
+                call(["docker", "rename", controller.PREVIEW, "moontv-v21-preview-failed-" + "a" * 12]),
                 call(["docker", "rename", controller.BACKUP, controller.PREVIEW]),
-                call(["docker", "start", controller.PREVIEW], timeout=35),
+                call(["docker", "start", controller.PREVIEW], timeout=40),
             ])
             health.assert_called_once_with(previous)
 
