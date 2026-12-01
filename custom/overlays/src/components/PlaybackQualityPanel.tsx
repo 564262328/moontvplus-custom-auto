@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { emptyFrameLedger, observeFrameCounter } from '@/lib/playback-frame-ledger.mjs';
 
 type QualitySnapshot = {
   width: number;
@@ -28,10 +29,13 @@ type PlaybackStats = {
   newDroppedFrames: number | null;
   newTotalFrames: number | null;
   frameCounterResets: number;
+  samplingGaps: number;
   startupFrames: number;
   startupDropped: number;
   stableFrames: number;
   stableDropped: number;
+  observedFrames: number;
+  observedDropped: number;
   rollingFrames: number;
   rollingDropped: number;
   rollingSeconds: number;
@@ -46,6 +50,7 @@ const INITIAL: QualitySnapshot = {
 const EMPTY_STATS: PlaybackStats = {
   stalls: 0, stallSeconds: 0, shifts: [], playbackSeconds: 0,
   newDroppedFrames: null, newTotalFrames: null, frameCounterResets: 0,
+  samplingGaps: 0, observedFrames: 0, observedDropped: 0,
   startupFrames: 0, startupDropped: 0, stableFrames: 0, stableDropped: 0,
   rollingFrames: 0, rollingDropped: 0, rollingSeconds: 0,
 };
@@ -170,9 +175,7 @@ export default function PlaybackQualityPanel({
     let attached: HTMLVideoElement | null = null;
     let stalledAt: number | null = null;
     let lastLevel = -1;
-    let baseline: FrameBaseline | null = null;
-    let previousTotals: FrameBaseline | null = null;
-    let recentSamples: FrameSample[] = [];
+    let ledger = emptyFrameLedger();
     let previousRefresh = performance.now();
     let sampledPlaybackMs = 0;
     const startAt = performance.now();
@@ -208,9 +211,7 @@ export default function PlaybackQualityPanel({
       const video = getVideo();
       if (video !== attached) {
         detach();
-        baseline = null;
-        previousTotals = null;
-        recentSamples = [];
+        ledger = emptyFrameLedger();
         sampledPlaybackMs = 0;
         previousRefresh = performance.now();
         setStats(old => ({
@@ -218,6 +219,7 @@ export default function PlaybackQualityPanel({
           playbackSeconds: 0, startupFrames: 0, startupDropped: 0,
           stableFrames: 0, stableDropped: 0, rollingFrames: 0,
           rollingDropped: 0, rollingSeconds: 0, frameCounterResets: 0,
+          samplingGaps: 0, observedFrames: 0, observedDropped: 0,
         }));
         attached = video;
         if (attached) {
@@ -239,44 +241,28 @@ export default function PlaybackQualityPanel({
       previousRefresh = now;
 
       const next = readPlaybackQuality(video, sourceUrl);
-      const frames = computeFrameDelta(baseline, next.totalFrames, next.droppedFrames);
-      baseline = frames.baseline;
       const playedSeconds = sampledPlaybackMs / 1000;
-      // Compare adjacent cumulative deltas rather than counting the same
-      // browser frames on every 1.2-second refresh.
-      let intervalFrames = 0;
-      let intervalDropped = 0;
-      let hasInterval = false;
-      if (frames.reset || frames.total === null || frames.dropped === null) {
-        previousTotals = null;
-        recentSamples = [];
-      } else if (previousTotals) {
-        intervalFrames = frames.total - previousTotals.total;
-        intervalDropped = frames.dropped - previousTotals.dropped;
-        hasInterval = intervalFrames >= 0 && intervalDropped >= 0 &&
-          intervalDropped <= intervalFrames && intervalFrames > 0;
-      }
-      if (frames.total !== null && frames.dropped !== null) {
-        previousTotals = { total: frames.total, dropped: frames.dropped };
-      }
-      if (hasInterval) {
-        recentSamples.push({ at: playedSeconds, frames: intervalFrames, dropped: intervalDropped });
-      }
-      const rolling = recentFrameWindow(recentSamples, playedSeconds);
-      recentSamples = rolling.samples;
+      ledger = observeFrameCounter(
+        ledger, next.totalFrames, next.droppedFrames, playedSeconds
+      );
+      // V4.1: all observed frame counts originate in ONE ledger.
+      // Browser raw cumulative counts may include frames before observation.
       setStats(old => ({
         ...old,
         playbackSeconds: Math.round(playedSeconds),
-        newTotalFrames: frames.total,
-        newDroppedFrames: frames.dropped,
-        frameCounterResets: old.frameCounterResets + (frames.reset ? 1 : 0),
-        startupFrames: old.startupFrames + (hasInterval && playedSeconds <= STARTUP_SECONDS ? intervalFrames : 0),
-        startupDropped: old.startupDropped + (hasInterval && playedSeconds <= STARTUP_SECONDS ? intervalDropped : 0),
-        stableFrames: old.stableFrames + (hasInterval && playedSeconds > STARTUP_SECONDS ? intervalFrames : 0),
-        stableDropped: old.stableDropped + (hasInterval && playedSeconds > STARTUP_SECONDS ? intervalDropped : 0),
-        rollingFrames: rolling.frames,
-        rollingDropped: rolling.dropped,
-        rollingSeconds: rolling.seconds,
+        newTotalFrames: ledger.observedFrames,
+        newDroppedFrames: ledger.observedDropped,
+        frameCounterResets: ledger.resets,
+        samplingGaps: ledger.gaps,
+        startupFrames: ledger.startupFrames,
+        startupDropped: ledger.startupDropped,
+        stableFrames: ledger.stableFrames,
+        stableDropped: ledger.stableDropped,
+        observedFrames: ledger.observedFrames,
+        observedDropped: ledger.observedDropped,
+        rollingFrames: ledger.rollingFrames,
+        rollingDropped: ledger.rollingDropped,
+        rollingSeconds: ledger.rollingSeconds,
       }));
       setSnapshot(old =>
         JSON.stringify(old) === JSON.stringify(next) ? old : next
@@ -341,7 +327,7 @@ export default function PlaybackQualityPanel({
 
   return (
     <details
-      data-playback-quality='v4'
+      data-playback-quality='v4.1'
       className='mt-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-xs text-gray-300'
     >
       <summary className='flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1'>
@@ -371,6 +357,8 @@ export default function PlaybackQualityPanel({
         <div>浏览器累计总帧：{snapshot.totalFrames ?? '不可用'}</div>
         <div>本次观察新增丢帧：{stats.newDroppedFrames ?? '不可用'}</div>
         <div>本次观察新增总帧：{stats.newTotalFrames ?? '不可用'}</div>
+        <div>已分类观察总帧：{stats.startupFrames + stats.stableFrames}（启动期＋稳定期）</div>
+        <div>已分类观察丢帧：{stats.startupDropped + stats.stableDropped}</div>
         <div>新增丢帧比例：{deltaRate}</div>
         <div>观察到的播放时长：{stats.playbackSeconds} 秒</div>
         <div>启动期丢帧（前约 10 秒）：{stats.startupDropped}/{stats.startupFrames} · {startupRate}</div>
@@ -378,7 +366,10 @@ export default function PlaybackQualityPanel({
         <div>最近 30 秒新增丢帧：{stats.rollingDropped}/{stats.rollingFrames} · {rollingRate}</div>
         <div>滚动窗口覆盖观察：约 {stats.rollingSeconds.toFixed(1)} 秒</div>
         {stats.frameCounterResets > 0 && (
-          <div>帧计数器重置：{stats.frameCounterResets} 次（重新建立基线）</div>
+          <div>帧计数器重置：{stats.frameCounterResets} 次（重新建立基线，保留此前已观察区间）</div>
+        )}
+        {stats.samplingGaps > 0 && (
+          <div>不可用采样：{stats.samplingGaps} 次（不跨缺口推算帧数）</div>
         )}
         <div className='sm:col-span-2 text-gray-400' role='status'>
           最近窗口观察结论：{interpretation}
@@ -395,7 +386,9 @@ export default function PlaybackQualityPanel({
         </div>
       )}
       <p className='mt-3 text-gray-500'>
-        V4 按本次面板观察到的播放时间区分前约 10 秒与后续阶段，显示最近 30 秒的采样帧数。
+        V4.1 逐次帧采样采用同一账本：本次新增总帧＝启动期总帧＋稳定期总帧，
+        本次新增丢帧也可与两阶段相加核对。浏览器原始累计值可能包含监测开始前的帧，因此不必等于本次观察值。
+        最近 30 秒是上述观察数据的滑动子集，不应再与启动期、稳定期相加。
         统计窗口只包含实际采集的样本，不包含未播放或页面后台未采集的时间；每 1.2 秒采样可能漏掉快速切换。
         只有窗口观察至少 20 秒且新增帧数不少于 300 帧才给出参考提示。缓冲时长为近似值。
         未测量实际网络吞吐或平均码率，不能仅据此诊断网络质量。
