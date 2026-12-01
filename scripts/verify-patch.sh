@@ -274,7 +274,7 @@ grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/ap
 grep -q 'if (!specialOnly && !config.SiteConfig.DisableYellowFilter)' src/app/api/search/ws/route.ts
 grep -q 'MoonTV Custom Smart Volume V1.8.1' src/app/play/page.tsx
 grep -Fq '<PlaybackQualityPanel' src/app/play/page.tsx
-grep -Fq "data-playback-quality='v3'" src/components/PlaybackQualityPanel.tsx
+grep -Fq "data-playback-quality='v4'" src/components/PlaybackQualityPanel.tsx
 grep -Fq "line.startsWith('#EXT-X-MEDIA:')" src/app/api/proxy/vod/m3u8/route.ts
 grep -Fq 'function rewriteRenditionUri(' src/app/api/proxy/vod/m3u8/route.ts
 if grep -Fq 'fetch(' src/components/PlaybackQualityPanel.tsx; then
