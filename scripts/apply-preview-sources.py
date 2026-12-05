@@ -62,7 +62,7 @@ class Preview:
         return result
     def change(self, body):
         result = self.request("/api/admin/source", body)
-        if result.get("success") is not True:
+        if result.get("ok") is not True:
             raise Rejected("source operation not confirmed")
 
 def entries(config):
@@ -71,7 +71,8 @@ def entries(config):
 def matches(entry, op):
     return (entry is not None and entry.get("from") == "custom"
             and entry.get("disabled") is False and not entry.get("proxyMode")
-            and all(entry.get(k, "") == op.get(k, "") for k in ("key", "name", "api", "detail")))
+            and all(entry.get(k) == op.get(k) for k in ("key", "name", "api"))
+            and (entry.get("detail") or "") == (op.get("detail") or ""))
 
 def private_backup(path, config):
     fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
