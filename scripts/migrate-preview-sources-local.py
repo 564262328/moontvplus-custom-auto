@@ -80,7 +80,19 @@ def main():
             if executor.inspect_preview() != preview_id:
                 raise executor.Rejected("preview container changed")
             stage = "preview login"
-            preview = executor.Preview(login(executor.BASE, "preview", getpass.getpass("Preview password: ")))
+            raw = subprocess.run(["docker", "inspect", preview_id], capture_output=True,
+                                 text=True, check=True, timeout=10)
+            records = json.loads(raw.stdout)
+            if len(records) != 1 or records[0]["Id"] != preview_id:
+                raise executor.Rejected("preview identity changed")
+            env = dict(v.split("=", 1) for v in records[0]["Config"]["Env"] if "=" in v)
+            if env.get("USERNAME") != "preview" or not env.get("PASSWORD"):
+                raise executor.Rejected("preview credentials unavailable")
+            if executor.inspect_preview() != preview_id:
+                raise executor.Rejected("preview container changed")
+            preview = executor.Preview(login(executor.BASE, env["USERNAME"], env["PASSWORD"]))
+            del raw, records, env
+            print("Preview owner authentication succeeded.")
             if preview.identity != preview_id:
                 raise executor.Rejected("preview container changed")
             stage = "preview configuration"
