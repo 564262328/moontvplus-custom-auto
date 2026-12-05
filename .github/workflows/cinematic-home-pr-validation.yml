@@ -43,6 +43,8 @@ jobs:
         run: python3 -m unittest discover -s automation/tests -p 'test_prepare_preview_sources.py' -v
       - name: Test guarded ordinary source import and rollback
         run: python3 -m unittest discover -s automation/tests -p 'test_apply_preview_sources.py' -v
+      - name: Test playback error content isolation
+        run: python3 -m unittest discover -s automation/tests -p 'test_play_error_isolation.py' -v
       - name: Test V2.1 semantic adapter
         run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
       - name: Test ordinary search landing and special source isolation
