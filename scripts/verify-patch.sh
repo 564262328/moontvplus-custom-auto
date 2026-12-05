@@ -202,6 +202,9 @@ cp -a "$OVERLAY_DIR/." .
 echo "Adding source-reported CMS dates without touching source permission boundaries..."
 python3 "$SOURCE_PROVENANCE_SCRIPT" .
 
+echo "Suppressing unclassified playback error recommendations..."
+python3 "$AUTOMATION_ROOT/scripts/apply-play-error-isolation.py" src/app/play/page.tsx
+
 echo "Adding read-only playback quality panel..."
 test -f src/components/PlaybackQualityPanel.tsx
 python3 "$QUALITY_SCRIPT" src/app/play/page.tsx
