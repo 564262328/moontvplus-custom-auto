@@ -401,7 +401,7 @@ export default function PlaybackQualityPanel({
             ? `${snapshot.activeLevel + 1}/${snapshot.levelCount}`
             : '自动/未获取'}</span>
         )}
-        <span className='ml-auto text-emerald-300'>查看详情 ▾</span>
+        <span className='ml-auto text-emerald-300'><span className='quality-expand-label'>查看详情 ▾</span><span className='quality-collapse-label'>收起详情 ▴</span></span>
       </summary>
       <div className='mt-3 grid gap-2 border-t border-white/10 pt-3 sm:grid-cols-2'>
         <div>实际解码画面：<strong className='text-gray-100'>{decoded}</strong></div>
