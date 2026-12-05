@@ -212,6 +212,7 @@ python3 "$QUALITY_SCRIPT" src/app/play/page.tsx
 echo "Repairing authenticated HLS alternate rendition URL rewriting..."
 python3 "$HLS_RENDITION_SCRIPT" src/app/api/proxy/vod/m3u8/route.ts
 
+git add src/components/UpdateNotification.tsx
 git add src/app/api/source-search/videos/route.ts src/lib/types.ts src/app/api/source-detail/route.ts src/components/PlaybackQualityPanel.tsx src/app/api/proxy/vod/m3u8/route.ts
 git add   src/app/source-search/page.tsx   src/components/MobileHeader.tsx   src/components/PageLayout.tsx   src/app/globals.css   src/components/VideoCard.tsx   "$SEARCH_TARGET"   src/components/Sidebar.tsx   src/components/UserMenu.tsx   src/app/play/page.tsx   src/lib/downstream.ts   src/lib/special-source.client.ts   src/app/page.tsx   src/app/under/page.tsx   src/app/api/adult/home/route.ts   src/app/api/search/route.ts   src/app/api/search/ws/route.ts
 
