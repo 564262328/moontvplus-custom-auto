@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 script = Path(__file__).resolve().parents[1] / "scripts/apply-preview-sources.py"
 spec = importlib.util.spec_from_file_location("apply_preview_sources", script)
@@ -45,6 +46,19 @@ class ApplyTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.backup = Path(self.tmp.name) / "backup.json"
         self.src = config([source("a"), source("b")])
+    def test_real_upstream_response_contract(self):
+        client = object.__new__(mod.Preview)
+        client.request = Mock(return_value={"ok": True})
+        client.change({"action": "add", "key": "a"})
+        client.request.assert_called_once_with("/api/admin/source", {"action": "add", "key": "a"})
+        client.request.return_value = {"success": True}
+        with self.assertRaises(mod.Rejected):
+            client.change({"action": "add", "key": "a"})
+
+    def test_optional_detail_null(self):
+        op = {"key": "a", "name": "a", "api": "https://example.org/a"}
+        self.assertTrue(mod.matches(dict(source("a"), detail=None), op))
+
     def test_dry_run(self):
         client = Fake()
         self.assertEqual(mod.apply(client, self.src, ["a"], self.backup), 1)
