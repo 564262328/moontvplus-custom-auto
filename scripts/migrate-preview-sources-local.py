@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import urllib.request
+import urllib.error
 
 spec = importlib.util.spec_from_file_location("executor", Path(__file__).with_name("apply-preview-sources.py"))
 executor = importlib.util.module_from_spec(spec)
@@ -53,6 +54,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     os.umask(0o077)
+    stage = 'host preflight'
     try:
         prod = production_identity()
         preview_id = executor.inspect_preview()
@@ -65,20 +67,25 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             print("Only ordinary authorized CMS sources. Close other preview admin sessions before continuing.")
             print("Production login and config GET use normal application APIs; login creates a session and config GET may sync live metadata.")
+            stage = "production login"
             user = input("Production administrator username: ").strip()
             cookie = login("http://127.0.0.1:8080", user, getpass.getpass("Production password: "))
             if production_identity() != prod:
                 raise executor.Rejected("production container changed")
+            stage = "production configuration"
             src = request("http://127.0.0.1:8080", "/api/admin/config", cookie=cookie)
             del cookie
             if src.get("Role") != "owner":
                 raise executor.Rejected("production owner required")
             if executor.inspect_preview() != preview_id:
                 raise executor.Rejected("preview container changed")
+            stage = "preview login"
             preview = executor.Preview(login(executor.BASE, "preview", getpass.getpass("Preview password: ")))
             if preview.identity != preview_id:
                 raise executor.Rejected("preview container changed")
+            stage = "preview configuration"
             dst = preview.config()
+            stage = "source eligibility"
             candidates = []
             for item in src["Config"]["SourceConfig"]:
                 key = item["key"]
@@ -93,6 +100,7 @@ def main():
             print("Eligible ordinary sources (keys only):")
             for i, key in enumerate(candidates, 1):
                 print(i, ascii(key))
+            stage = "source selection"
             selected = input("Select authorized source numbers separated by spaces (Enter cancels): ").split()
             if not selected:
                 print("CANCELLED")
@@ -103,6 +111,7 @@ def main():
             approved = [candidates[i-1] for i in sorted(set(indices))]
             backup_dir = Path(tempfile.mkdtemp(prefix="source-import-", dir=root))
             backup = backup_dir / "preview-before.json"
+            stage = "dry run"
             count = executor.apply(preview, src, approved, backup)
             print("DRY_RUN_READY:", count)
             if input("Type IMPORT to add selected sources to preview only: ") != "IMPORT":
@@ -110,13 +119,16 @@ def main():
                 return
             if production_identity() != prod or executor.inspect_preview() != preview_id:
                 raise executor.Rejected("container changed")
+            stage = "preview import"
             count = executor.apply(preview, src, approved, backup, True)
             print("IMPORT_PASS:", count, "Backup:", backup)
             print("Open preview port 18081 and verify search and playback.")
     except executor.Rejected as exc:
         parser.exit(1, str(exc) + "\n")
-    except (Exception, KeyboardInterrupt):
-        parser.exit(1, "Migration stopped; inspect locally, do not retry blindly.\n")
+    except urllib.error.HTTPError as exc:
+        parser.exit(1, f"STOP stage={stage} HTTP={exc.code}; no response body logged.\n")
+    except (Exception, KeyboardInterrupt) as exc:
+        parser.exit(1, f"STOP stage={stage} error_type={type(exc).__name__}; no private values logged.\n")
 
 if __name__ == "__main__":
     main()
