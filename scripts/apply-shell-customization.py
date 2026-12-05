@@ -86,4 +86,12 @@ if missing:
     raise SystemExit("ERROR: PageLayout shell markers missing: " + ", ".join(missing))
 
 layout.write_text(p, encoding="utf-8")
+notice = root / "src/components/UpdateNotification.tsx"
+n = notice.read_text(encoding="utf-8")
+n = replace_once(n,
+    "className='flex items-center px-3 py-1.5 bg-yellow-100",
+    "className='moontv-update-notice flex items-center px-3 py-1.5 bg-yellow-100",
+    "update notification button")
+notice.write_text(n, encoding="utf-8")
+
 print("Shell customization applied safely.")
