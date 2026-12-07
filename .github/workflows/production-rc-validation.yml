@@ -1,0 +1,90 @@
+name: V2.2 production release candidate (Kvrocks)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/production-rc-validation.yml'
+      - 'custom/**'
+      - 'scripts/**'
+      - 'tests/**'
+permissions:
+  contents: read
+  packages: write
+jobs:
+  candidate:
+    if: github.event.pull_request.number == 5 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: automation
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: mtvpls/MoonTVPlus
+          ref: a9f0879791e895b24bf1f8baca0b8ae1cca4fac9
+          fetch-depth: 0
+          path: upstream
+      - name: Verify production upstream version and apply customization
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n ' < upstream/VERSION.txt)" = 227.2.0
+          bash automation/scripts/verify-patch.sh upstream automation/custom/custom-ui-v1.7.1.patch
+          git -C upstream diff --cached --check
+      - uses: docker/setup-buildx-action@v3
+      - name: Build production candidate
+        uses: docker/build-push-action@v6
+        with:
+          context: ./upstream
+          file: ./upstream/Dockerfile.preview
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: moontvplus-custom:rc-test
+          labels: |
+            org.opencontainers.image.version=227.2.0
+            org.opencontainers.image.revision=a9f0879791e895b24bf1f8baca0b8ae1cca4fac9
+            io.moontvplus.custom.ui.version=2.2.0
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify Kvrocks login, config and persistence in isolated containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f rc-app rc-kv >/dev/null 2>&1 || true; docker network rm rc-net >/dev/null 2>&1 || true' EXIT
+          docker network create rc-net
+          docker run -d --name rc-kv --network rc-net apache/kvrocks
+          for i in $(seq 1 60); do
+            if docker exec rc-kv redis-cli -p 6666 PING | grep -qx PONG; then break; fi
+            sleep 2
+          done
+          docker exec rc-kv redis-cli -p 6666 PING | grep -qx PONG
+          docker run -d --name rc-app --network rc-net -p 127.0.0.1:18083:3000 -e USERNAME=rc-owner -e PASSWORD=rc-test-only-2026 -e NEXT_PUBLIC_STORAGE_TYPE=kvrocks -e KVROCKS_URL=redis://rc-kv:6666 moontvplus-custom:rc-test
+          check() {
+            for i in $(seq 1 60); do
+              if curl -fsS -o /dev/null http://127.0.0.1:18083/login; then break; fi
+              sleep 2
+            done
+            curl -fsS -c /tmp/rc-cookie -H 'Content-Type: application/json' -d '{"username":"rc-owner","password":"rc-test-only-2026"}' http://127.0.0.1:18083/api/login | jq -e '.ok == true' >/dev/null
+            curl -fsS -b /tmp/rc-cookie http://127.0.0.1:18083/api/admin/config | jq -e '.Role == "owner" and (.Config.SiteConfig | type == "object")' >/dev/null
+            docker exec rc-kv redis-cli -p 6666 EXISTS AdminConfig
+            docker exec rc-kv redis-cli -p 6666 --scan | grep -q .
+          }
+          check
+          docker restart rc-app
+          check
+          echo "KVROCKS_RC_PASS"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish candidate only (never stable)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/564262328/moontvplus-custom:rc-v22-${HEAD_SHA:0:12}"
+          docker tag moontvplus-custom:rc-test "$IMAGE"
+          docker push "$IMAGE"
+          echo "Candidate: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
