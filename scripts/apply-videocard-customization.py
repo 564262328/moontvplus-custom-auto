@@ -7,6 +7,16 @@ text = path.read_text(encoding="utf-8")
 
 replacements = [
     (
+        "className='absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 via-black/40 to-transparent pt-2 pb-8 px-2'",
+        "className='media-card-horizontal-heading absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 via-black/40 to-transparent pt-2 pb-8 px-2'",
+        "media-card-horizontal-heading",
+    ),
+    (
+        "className='absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-2 px-2'",
+        "className='media-card-horizontal-progress absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-2 px-2'",
+        "media-card-horizontal-progress",
+    ),
+    (
         "className={`group relative w-full rounded-lg bg-transparent transition-all duration-300 ease-in-out ${",
         "className={`media-card group relative w-full rounded-lg bg-transparent transition-all duration-300 ease-in-out ${",
         "media-card",

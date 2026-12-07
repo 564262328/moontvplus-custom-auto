@@ -1,0 +1,113 @@
+name: Validate cinematic homepage V2.1 (PR)
+
+on:
+  pull_request:
+    paths:
+      - 'custom/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'nas/preview-controlled-deploy.py'
+      - 'nas/install-preview-controlled-deploy.sh'
+      - 'docs/preview-controlled-deploy-v51.md'
+      - '.github/workflows/cinematic-home-pr-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-preview-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - name: Checkout customization
+        uses: actions/checkout@v4
+        with:
+          path: automation
+      - name: Checkout MoonTVPlus upstream
+        uses: actions/checkout@v4
+        with:
+          repository: mtvpls/MoonTVPlus
+          ref: a72637296b7f8469eab9818cf3c30327dc75f38d
+          fetch-depth: 0
+          path: upstream
+      - name: Check isolated NAS upgrade shell syntax
+        run: |
+          sh -n automation/nas/start-v21-preview.sh
+          sh -n automation/nas/upgrade-v21-preview.sh
+          sh -n automation/nas/verify-v21-preview.sh
+          sh -n automation/nas/install-preview-controlled-deploy.sh
+          python3 -m py_compile automation/nas/preview-controlled-deploy.py
+      - name: Test ordinary source import preparation
+        run: python3 -m unittest discover -s automation/tests -p 'test_prepare_preview_sources.py' -v
+      - name: Test guarded ordinary source import and rollback
+        run: python3 -m unittest discover -s automation/tests -p 'test_apply_preview_sources.py' -v
+      - name: Test playback error content isolation
+        run: python3 -m unittest discover -s automation/tests -p 'test_play_error_isolation.py' -v
+      - name: Test authenticated search isolation and private cache
+        run: python3 -m unittest discover -s automation/tests -p 'test_search_isolation.py' -v
+      - name: Test V2.1 semantic adapter
+        run: python3 -m unittest discover -s automation/tests -p 'test_cinematic_home.py' -v
+      - name: Test ordinary search landing and special source isolation
+        run: python3 -m unittest discover -s automation/tests -p 'test_search_empty_state.py' -v
+      - name: Test CMS detail ID and MP4 regression
+        run: python3 -m unittest discover -s automation/tests -p 'test_cms_fixture_detail.py' -v
+      - name: Test CI-gated autonomous NAS preview deploy controller
+        run: python3 -m unittest discover -s automation/tests -p 'test_preview_controlled_deploy.py' -v
+      - name: Test V5 visibility and decoded-vs-presented evidence
+        run: node --test automation/tests/test_playback_performance_evidence.mjs
+      - name: Test actual playback frame ledger (72s and resets)
+        run: node --test automation/tests/test_playback_frame_ledger.mjs
+      - name: Test read-only playback quality panel
+        run: python3 -m unittest discover -s automation/tests -p 'test_playback_quality.py' -v
+      - name: Test authenticated HLS rendition URI rewrite
+        run: python3 -m unittest discover -s automation/tests -p 'test_hls_rendition_proxy.py' -v
+      - name: Test source-reported provenance adapter
+        run: python3 -m unittest discover -s automation/tests -p 'test_source_provenance.py' -v
+      - name: Test adult library isolation adapter
+        run: python3 -m unittest discover -s automation/tests -p 'test_adult_library_ui.py' -v
+      - name: Apply all existing customizations and V2.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash automation/scripts/verify-patch.sh upstream automation/custom/custom-ui-v1.7.1.patch
+          git -C upstream diff --cached --check
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build V2.1 preview image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: ./upstream
+          file: ./upstream/Dockerfile.preview
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: moontvplus-cinematic:v2.1-pr
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify preview container
+        run: bash automation/scripts/smoke-test.sh moontvplus-cinematic:v2.1-pr
+
+      # Publishing is narrowly scoped to this repository's own PR #5 and only
+      # after tests, patch verification, build, and HTTP smoke checks pass.
+      # Never set a stable or version tag here.
+      - name: Log in to GHCR for isolated preview
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 5 && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish immutable V2.1 preview tag only
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 5 && github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${PR_HEAD_SHA:0:12}"
+          IMAGE="ghcr.io/564262328/moontvplus-custom:preview-v21-pr5-${SHORT_SHA}"
+          docker tag moontvplus-cinematic:v2.1-pr "$IMAGE"
+          docker push "$IMAGE"
+          echo "Preview-only image: \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

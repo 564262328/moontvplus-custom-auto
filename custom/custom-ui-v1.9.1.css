@@ -171,3 +171,124 @@
     transform: none !important;
   }
 }
+
+
+/* V2.2 desktop theatre: diagnostics must never shrink the video viewport. */
+@media (min-width: 1024px) {
+  .moontv-play-grid.moontv-play-grid {
+    height: auto !important;
+    align-items: start;
+  }
+  .moontv-play-grid:not(.grid-cols-1) {
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 21vw, 320px) !important;
+  }
+  .moontv-play-grid > .moontv-player-card {
+    min-width: 0;
+    min-height: 0;
+  }
+  .moontv-player-card > .moontv-player-viewport {
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+  }
+  .moontv-player-viewport > .moontv-player-surface {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .moontv-play-grid:not(.grid-cols-1) > .moontv-episode-panel {
+    min-width: 0 !important;
+    height: clamp(350px, 58vh, 650px) !important;
+  }
+  .moontv-admin-tab-content [data-table='source-list'] {
+    max-height: clamp(28rem, calc(100vh - 18rem), 65rem) !important;
+  }
+  .desktop-top-actions > button.moontv-update-notice,
+  .desktop-top-actions > div > button.moontv-update-notice {
+    width: auto !important;
+    min-width: max-content;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-inline: 10px !important;
+  }
+}
+[data-playback-quality='v5'] {
+  flex: 0 0 auto;
+}
+[data-playback-quality='v5'] > summary {
+  user-select: none;
+}
+[data-playback-quality='v5'] > summary .quality-collapse-label {
+  display: none;
+}
+[data-playback-quality='v5'][open] > summary .quality-expand-label {
+  display: none;
+}
+[data-playback-quality='v5'][open] > summary .quality-collapse-label {
+  display: inline;
+}
+
+
+/* V2.2 continue watching: keep horizontal metadata below the artwork.
+   Scope to history rows; do not alter other horizontal VideoCards. */
+.continue-watching .media-card:has(.media-card-horizontal-heading) {
+  min-width: 0;
+}
+.continue-watching .media-card-poster:has(> .media-card-horizontal-heading) {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto !important;
+  overflow: visible !important;
+}
+.continue-watching .media-card-poster:has(> .media-card-horizontal-heading) > .media-card-image-shell {
+  position: relative !important;
+  inset: auto !important;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+}
+.continue-watching .media-card-horizontal-heading,
+.continue-watching .media-card-horizontal-progress {
+  position: relative !important;
+  inset: auto !important;
+  background: none !important;
+  padding: 0 2px !important;
+  min-width: 0;
+}
+.continue-watching .media-card-horizontal-heading {
+  order: 2;
+  margin-top: 6px;
+}
+.continue-watching .media-card-horizontal-heading .text-white {
+  color: #172033 !important;
+}
+.dark .continue-watching .media-card-horizontal-heading .text-white {
+  color: #e5edf7 !important;
+}
+.continue-watching .media-card-horizontal-heading .text-xs {
+  color: #64748b !important;
+}
+.dark .continue-watching .media-card-horizontal-heading .text-xs {
+  color: #a5b4c7 !important;
+}
+.continue-watching .media-card-horizontal-progress {
+  order: 1;
+  margin-top: 5px;
+}
+.continue-watching .media-card-horizontal-progress .text-\[10px\] {
+  color: #64748b !important;
+}
+.dark .continue-watching .media-card-horizontal-progress .text-\[10px\] {
+  color: #a5b4c7 !important;
+}
+.continue-watching .media-card-horizontal-progress .bg-white {
+  background: #10b981 !important;
+}
+.continue-watching .media-card-horizontal-progress .inline-block {
+  max-width: 64%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
