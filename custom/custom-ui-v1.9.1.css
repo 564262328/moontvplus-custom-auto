@@ -229,3 +229,66 @@
 [data-playback-quality='v5'][open] > summary .quality-collapse-label {
   display: inline;
 }
+
+
+/* V2.2 continue watching: keep horizontal metadata below the artwork.
+   Scope to history rows; do not alter other horizontal VideoCards. */
+.continue-watching .media-card:has(.media-card-horizontal-heading) {
+  min-width: 0;
+}
+.continue-watching .media-card-poster:has(> .media-card-horizontal-heading) {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto !important;
+  overflow: visible !important;
+}
+.continue-watching .media-card-poster:has(> .media-card-horizontal-heading) > .media-card-image-shell {
+  position: relative !important;
+  inset: auto !important;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+}
+.continue-watching .media-card-horizontal-heading,
+.continue-watching .media-card-horizontal-progress {
+  position: relative !important;
+  inset: auto !important;
+  background: none !important;
+  padding: 0 2px !important;
+  min-width: 0;
+}
+.continue-watching .media-card-horizontal-heading {
+  order: 2;
+  margin-top: 6px;
+}
+.continue-watching .media-card-horizontal-heading .text-white {
+  color: #172033 !important;
+}
+.dark .continue-watching .media-card-horizontal-heading .text-white {
+  color: #e5edf7 !important;
+}
+.continue-watching .media-card-horizontal-heading .text-xs {
+  color: #64748b !important;
+}
+.dark .continue-watching .media-card-horizontal-heading .text-xs {
+  color: #a5b4c7 !important;
+}
+.continue-watching .media-card-horizontal-progress {
+  order: 1;
+  margin-top: 5px;
+}
+.continue-watching .media-card-horizontal-progress .text-\[10px\] {
+  color: #64748b !important;
+}
+.dark .continue-watching .media-card-horizontal-progress .text-\[10px\] {
+  color: #a5b4c7 !important;
+}
+.continue-watching .media-card-horizontal-progress .bg-white {
+  background: #10b981 !important;
+}
+.continue-watching .media-card-horizontal-progress .inline-block {
+  max-width: 64%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
