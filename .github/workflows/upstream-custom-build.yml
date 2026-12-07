@@ -35,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
+    if: github.ref == 'refs/heads/main'
     steps:
       - name: Checkout automation repo
         uses: actions/checkout@v4
@@ -63,7 +64,7 @@ jobs:
           OWNER_LOWER="$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
           IMAGE="ghcr.io/${OWNER_LOWER}/${IMAGE_BASENAME}"
 
-          EXACT_TAG="upstream-${SHORT_SHA}-ui${UI_VERSION}"
+          EXACT_TAG="upstream-${SHORT_SHA}-ui${UI_VERSION}-${GITHUB_SHA:0:12}"
           VERSION_TAG="${UPSTREAM_VERSION}-ui${UI_VERSION}"
 
           {
@@ -143,6 +144,35 @@ jobs:
         run: |
           set -euo pipefail
           bash automation/scripts/smoke-test.sh "${IMAGE}:ci-${SHORT_SHA}"
+
+      - name: Verify Kvrocks login, config and persistence before stable publish
+        if: steps.existing.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f rc-app rc-kv >/dev/null 2>&1 || true; docker network rm rc-net >/dev/null 2>&1 || true' EXIT
+          docker network create rc-net
+          docker run -d --name rc-kv --network rc-net apache/kvrocks
+          for i in $(seq 1 60); do
+            if docker exec rc-kv redis-cli -p 6666 PING | grep -qx PONG; then break; fi
+            sleep 2
+          done
+          docker exec rc-kv redis-cli -p 6666 PING | grep -qx PONG
+          docker run -d --name rc-app --network rc-net -p 127.0.0.1:18083:3000 -e USERNAME=rc-owner -e PASSWORD=rc-test-only-2026 -e NEXT_PUBLIC_STORAGE_TYPE=kvrocks -e KVROCKS_URL=redis://rc-kv:6666 "${IMAGE}:ci-${SHORT_SHA}"
+          check() {
+            for i in $(seq 1 60); do
+              if curl -fsS -o /dev/null http://127.0.0.1:18083/login; then break; fi
+              sleep 2
+            done
+            curl -fsS -c /tmp/rc-cookie -H 'Content-Type: application/json' -d '{"username":"rc-owner","password":"rc-test-only-2026"}' http://127.0.0.1:18083/api/login | jq -e '.ok == true' >/dev/null
+            curl -fsS -b /tmp/rc-cookie http://127.0.0.1:18083/api/admin/config | jq -e '.Role == "owner" and (.Config.SiteConfig | type == "object")' >/dev/null
+            docker exec rc-kv redis-cli -p 6666 EXISTS AdminConfig
+            docker exec rc-kv redis-cli -p 6666 --scan | grep -q .
+          }
+          check
+          docker restart rc-app
+          check
+          echo "KVROCKS_RC_PASS"
 
       - name: Push immutable + version + stable tags
         if: steps.existing.outputs.skip != 'true'
